@@ -99,7 +99,7 @@ public sealed class LocalSettingsTests : IDisposable
     }
 
     [Fact]
-    public void UndefinedLegacyShortcutIsClearedAndOriginalIsPreserved()
+    public void RemoteLegacyShortcutIsCanonicalizedAndOriginalIsPreserved()
     {
         var path = Path.Combine(_directory, "settings.json");
         var settings = new AppSettings();
@@ -109,13 +109,13 @@ public sealed class LocalSettingsTests : IDisposable
         File.WriteAllText(path, raw);
         var store = new SettingsStore(path);
         var recovered = store.Load();
-        Assert.Equal(string.Empty, recovered.Hotkeys.RegionScreenshot);
+        Assert.Equal("Ctrl+PrintScreen", recovered.Hotkeys.RegionScreenshot);
         Assert.Equal("Ctrl+F9", recovered.Hotkeys.MonitorScreenshot);
-        Assert.NotNull(store.RecoveryMessage);
-        var backup = Assert.Single(Directory.GetFiles(_directory, "settings.json.invalid-hotkeys-*"));
+        var backup = Assert.Single(Directory.GetFiles(_directory, "settings.json.shortcut-alias-*"));
         Assert.Equal(raw, File.ReadAllText(backup));
-        Assert.Equal(string.Empty, new SettingsStore(path).Load().Hotkeys.RegionScreenshot);
-        Assert.False(Hotkey.TryParse("Ctrl+0x40", out _));
+        Assert.Equal("Ctrl+PrintScreen", new SettingsStore(path).Load().Hotkeys.RegionScreenshot);
+        Assert.True(Hotkey.TryParse("Ctrl+0x40", out var alias));
+        Assert.Equal(KeyNames.PrintScreen, alias.Key);
         Assert.True(Hotkey.TryParse("Ctrl+F9", out _));
     }
 }

@@ -119,11 +119,37 @@ internal static class ProductAcceptance
                 var popup = VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
                     .Single(popup => Descendants(popup.Child).OfType<TextBox>().Any(input => AutomationProperties.GetAutomationId(input) == "ShortcutRecorder"));
                 var feedback = Find<TextBlock>(popup.Child, "ShortcutFeedback");
-                if (!feedback.Text.Contains("F9", StringComparison.Ordinal)) throw new InvalidDataException("Shortcut feedback does not offer a Remote Desktop alternative.");
+                if (!feedback.Text.Contains("Print Screen", StringComparison.Ordinal) ||
+                    !feedback.Text.Contains("Remote Desktop", StringComparison.Ordinal))
+                    throw new InvalidDataException("Shortcut feedback does not confirm Remote Desktop screenshot support.");
                 var cancel = Descendants(popup.Child).OfType<Button>().Single(button => Equals(button.Content, "Cancel"));
                 Invoke(cancel);
                 await UntilAsync(() => !VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
                     .Any(open => ReferenceEquals(open, popup)), "The shortcut recorder did not close.");
+            });
+            await report.CheckAsync("native-rdp-printscreen-alias-registration-and-dispatch", async () =>
+            {
+                using var aliasMessages = new MessageWindow("Hotshot.AliasAcceptance." + Guid.NewGuid().ToString("N"));
+                using var aliasHotkeys = new HotkeyManager(aliasMessages);
+                var bindings = new HotkeySettings();
+                foreach (var action in Enum.GetValues<HotkeyAction>()) bindings.Set(action, "");
+                var aliasAction = HotkeyAction.OpenHistory;
+                bindings.Set(aliasAction, "Ctrl+Alt+Shift+PrintScreen");
+                var received = new List<HotkeyAction>();
+                aliasHotkeys.Pressed += received.Add;
+                aliasHotkeys.Apply(bindings);
+                if (aliasHotkeys.Status[aliasAction].State != HotkeyState.Registered)
+                    throw new InvalidDataException("Neither the standard nor RDP screenshot key could be registered.");
+                Win32.SendMessage(aliasMessages.Handle, Win32.WM_HOTKEY, HotkeyManager.RegistrationId(aliasAction, alias: true), 0);
+                if (received.Count != 1 || received[0] != aliasAction)
+                    throw new InvalidDataException("The RDP screenshot alias did not dispatch its configured action.");
+                Win32.SendMessage(aliasMessages.Handle, Win32.WM_HOTKEY, HotkeyManager.RegistrationId(aliasAction), 0);
+                if (received.Count != 1)
+                    throw new InvalidDataException("Standard and RDP screenshot events duplicated one action.");
+                await Task.Delay(300);
+                Win32.SendMessage(aliasMessages.Handle, Win32.WM_HOTKEY, HotkeyManager.RegistrationId(aliasAction, alias: true), 0);
+                if (received.Count != 2)
+                    throw new InvalidDataException("A later RDP screenshot press was suppressed.");
             });
             await report.CheckAsync("native-full-window-snap-targets", CheckWindowSnapAsync);
             await report.CheckAsync("capture-overlay-native-escape-cancellation", OverlayKeyboardChecks.RunAsync);

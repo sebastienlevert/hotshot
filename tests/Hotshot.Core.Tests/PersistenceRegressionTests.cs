@@ -287,7 +287,7 @@ public sealed class PersistenceRegressionTests : IDisposable
         settings.General.Theme = AppTheme.Dark;
         store.Save(settings);
         var before = File.ReadAllBytes(local);
-        settings.Hotkeys.RegionScreenshot = "Ctrl+0x40";
+        settings.Hotkeys.RegionScreenshot = "Ctrl+0x3F";
         Assert.Throws<ArgumentException>(() => store.Save(settings));
         Assert.Equal(before, File.ReadAllBytes(local));
     }

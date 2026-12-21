@@ -9,6 +9,7 @@ public sealed class HotkeyCapture
     public HotkeyCaptureResult Capture(int key, bool keyUp, HotkeyModifiers modifiers, out Hotkey hotkey)
     {
         hotkey = default;
+        key = KeyNames.Normalize(key);
         if (keyUp)
         {
             if (key != KeyNames.PrintScreen) return HotkeyCaptureResult.Ignored;

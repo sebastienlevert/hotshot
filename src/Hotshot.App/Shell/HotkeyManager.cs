@@ -20,11 +20,14 @@ internal sealed record HotkeyStatus(HotkeyAction Action, Hotkey Hotkey, HotkeySt
 /// <summary>Registers global hotkeys with RegisterHotKey on the hidden message window.</summary>
 internal sealed class HotkeyManager : IDisposable
 {
+    private const int AliasOffset = 0x100;
+    private const long DuplicateWindowMilliseconds = 250;
     private readonly MessageWindow _window;
     private readonly Dictionary<int, HotkeyAction> _registered = [];
     private HotkeySettings _settings = new();
     private string? _bindingSignature;
     private int _suspendCount;
+    private (HotkeyAction Action, int Id, long Timestamp)? _lastPress;
 
     public HotkeyManager(MessageWindow window)
     {
@@ -33,6 +36,14 @@ internal sealed class HotkeyManager : IDisposable
         {
             if (_registered.TryGetValue(id, out var action))
             {
+                var now = Environment.TickCount64;
+                if (_lastPress is { } previous && previous.Action == action && previous.Id != id &&
+                    now - previous.Timestamp < DuplicateWindowMilliseconds)
+                {
+                    _lastPress = (action, id, now);
+                    return;
+                }
+                _lastPress = (action, id, now);
                 Pressed?.Invoke(action);
             }
         };
@@ -46,6 +57,9 @@ internal sealed class HotkeyManager : IDisposable
 
     /// <summary>User-controlled "pause hotkeys" toggle from the tray menu.</summary>
     public bool IsPaused { get; private set; }
+
+    internal static int RegistrationId(HotkeyAction action, bool alias = false) =>
+        (int)action + 1 + (alias ? AliasOffset : 0);
 
     public void Apply(HotkeySettings settings)
     {
@@ -107,22 +121,33 @@ internal sealed class HotkeyManager : IDisposable
                 continue;
             }
 
-            var id = (int)action + 1;
-            if (Win32.RegisterHotKey(_window.Handle, id, (uint)hotkey.Modifiers | Win32.MOD_NOREPEAT, (uint)hotkey.Key))
+            var id = RegistrationId(action);
+            var primary = Register(id, action, hotkey, hotkey.Key);
+            var alias = hotkey.Key == KeyNames.PrintScreen && Register(RegistrationId(action, alias: true), action, hotkey, KeyNames.RemotePrintScreen);
+            if (primary || alias)
             {
-                _registered[id] = action;
-                status[action] = new(action, hotkey, HotkeyState.Registered, "Active");
+                status[action] = new(action, hotkey, HotkeyState.Registered, primary ? "Active" : "Active (Remote Desktop shortcut)");
             }
             else
             {
-                var error = Marshal.GetLastPInvokeError();
-                Log.Warn($"RegisterHotKey({hotkey}) for {action} failed with {error}");
                 status[action] = new(action, hotkey, HotkeyState.Conflict, "In use by another app or by Windows");
             }
         }
 
         Status = status;
         StatusChanged?.Invoke();
+    }
+
+    private bool Register(int id, HotkeyAction action, Hotkey hotkey, int key)
+    {
+        if (Win32.RegisterHotKey(_window.Handle, id, (uint)hotkey.Modifiers | Win32.MOD_NOREPEAT, (uint)key))
+        {
+            _registered[id] = action;
+            return true;
+        }
+        var error = Marshal.GetLastPInvokeError();
+        Log.Warn($"RegisterHotKey({hotkey}, key 0x{key:X2}) failed with {error}");
+        return false;
     }
 
     private void UnregisterAll()
@@ -133,6 +158,7 @@ internal sealed class HotkeyManager : IDisposable
         }
 
         _registered.Clear();
+        _lastPress = null;
     }
 
     private sealed class Releaser(HotkeyManager owner) : IDisposable

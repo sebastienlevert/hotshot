@@ -25,8 +25,6 @@ internal sealed class AppServices : IDisposable
         paths.EnsureCreated();
         _settingsStore = new SettingsStore(paths.SettingsFile);
         Settings = _settingsStore.Load();
-        if (_settingsStore.RecoveryMessage is { } recovery)
-            Post(() => { Log.Warn(recovery); Failed?.Invoke(recovery); });
         History = new HistoryStore(paths.HistoryFile, Settings.General.HistorySize, Settings.Library.KeepSavedCaptures);
         History.Failed += message => Post(() => { Log.Warn(message); Failed?.Invoke(message); });
         History.Load();

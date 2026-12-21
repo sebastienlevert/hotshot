@@ -28,7 +28,6 @@ public sealed class SettingsStore
     public event EventHandler<AppSettings>? Saved;
 
     public string FilePath => _path;
-    public string? RecoveryMessage { get; private set; }
 
     public static string Serialize(AppSettings settings) =>
         JsonSerializer.Serialize(settings, SettingsJsonContext.Default.AppSettings);
@@ -43,20 +42,15 @@ public sealed class SettingsStore
     {
         lock (_gate)
         {
-            RecoveryMessage = null;
             try
             {
                 var json = File.ReadAllText(_path);
                 var settings = Deserialize(json);
-                var invalid = Enum.GetValues<HotkeyAction>().Where(action => IsUndefinedShortcut(settings.Hotkeys.Get(action))).ToArray();
-                if (invalid.Length > 0)
+                if (CanonicalizeShortcutAliases(settings))
                 {
-                    var backup = _path + ".invalid-hotkeys-" + Guid.NewGuid().ToString("N");
+                    var backup = _path + ".shortcut-alias-" + Guid.NewGuid().ToString("N");
                     File.Copy(_path, backup);
-                    foreach (var action in invalid) settings.Hotkeys.Set(action, string.Empty);
                     Save(settings, validate: false);
-                    RecoveryMessage = "Unsupported shortcuts were cleared and the original settings were preserved at " + backup +
-                        ". Choose another shortcut in Settings.";
                 }
                 return settings;
             }
@@ -84,6 +78,7 @@ public sealed class SettingsStore
     private AppSettings Save(AppSettings settings, bool validate)
     {
         var candidate = settings.Clone();
+        CanonicalizeShortcutAliases(candidate);
         lock (_gate)
         {
             if (validate)
@@ -104,10 +99,23 @@ public sealed class SettingsStore
         return candidate;
     }
 
-    private static bool IsUndefinedShortcut(string? value)
+    private static bool CanonicalizeShortcutAliases(AppSettings settings)
     {
-        var key = value?.Split('+').LastOrDefault()?.Trim();
-        return key is not null && key.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
-            int.TryParse(key.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code) && code == 0x40;
+        var changed = false;
+        foreach (var action in Enum.GetValues<HotkeyAction>())
+        {
+            var value = settings.Hotkeys.Get(action);
+            var key = value?.Split('+').LastOrDefault()?.Trim();
+            if (key is null || !key.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ||
+                !int.TryParse(key.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code) ||
+                !KeyNames.IsPrintScreen(code) || code == KeyNames.PrintScreen)
+                continue;
+            if (Hotkey.TryParse(value, out var hotkey))
+            {
+                settings.Hotkeys.Set(action, hotkey.ToString());
+                changed = true;
+            }
+        }
+        return changed;
     }
 }

@@ -80,7 +80,7 @@ If Print Screen opens Snipping Tool instead, see [Troubleshooting](#troubleshoot
 | **Escape**, in the capture overlay | Cancel without taking a screenshot. |
 
 Change shortcuts under **Settings > Keyboard shortcuts**. Select a shortcut, press the new combination, then choose **Apply** or **Clear**. Hotshot reports invalid, duplicate, or unavailable shortcuts.
-If Remote Desktop does not forward a key, try a shortcut such as **Ctrl+Shift+F9** instead.
+The screenshot/Print Screen key is supported through Remote Desktop and RDCMan.
 
 **Click the tray icon** to open or focus Editor and history. **Right-click it** for capture commands, recording controls, Settings, the captures folder, and Exit. Closing Settings or the editor does not quit the tray app.
 
@@ -301,7 +301,7 @@ Updates keep your profile outside the installer directory. Use the workspace's b
 | What you see | What to try |
 |---|---|
 | Print Screen opens Snipping Tool | Disable Windows' Print Screen shortcut for screen snipping, or assign a different shortcut in Hotshot. |
-| A shortcut shows `0x40` in Remote Desktop | The key is undefined. Choose another key, such as **Ctrl+Shift+F9**; the RDP client may not forward your screenshot key. |
+| The screenshot shortcut does not fire in Remote Desktop | Hotshot supports the `0x40` screenshot-key alias. Make sure Hotshot runs on the remote PC and the RDP/RDCMan client forwards the key. |
 | Nothing opens after a screenshot | This is expected. Paste with **Ctrl+V**, open the captures folder, or click the tray icon and select a filename. |
 | You cannot find the tray icon | Check Windows' hidden tray icons and confirm Hotshot is running. |
 | A capture is not copied or saved | Check the clipboard/file switches under General and your capture-folder permissions. An MP4/GIF clipboard item is a file. |

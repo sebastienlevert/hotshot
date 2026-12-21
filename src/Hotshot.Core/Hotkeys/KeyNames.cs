@@ -6,6 +6,7 @@ namespace Hotshot.Core.Hotkeys;
 public static class KeyNames
 {
     public const int PrintScreen = 0x2C;
+    public const int RemotePrintScreen = 0x40;
 
     private static readonly Dictionary<int, string> NameByKey = new();
     private static readonly Dictionary<string, int> KeyByName = new(StringComparer.OrdinalIgnoreCase);
@@ -71,13 +72,21 @@ public static class KeyNames
         KeyByName["Return"] = 0x0D;
     }
 
+    public static int Normalize(int key) => key == RemotePrintScreen ? PrintScreen : key;
+
+    public static bool IsPrintScreen(int key) => Normalize(key) == PrintScreen;
+
+    public static int Resolve(int key, int originalKey, int scanCode, bool extended) =>
+        IsPrintScreen(key) || IsPrintScreen(originalKey) || extended && scanCode == 0x37
+            ? PrintScreen : key;
+
     public static string GetName(int key) =>
-        NameByKey.TryGetValue(key, out var name) ? name : FormattableString.Invariant($"0x{key:X2}");
+        NameByKey.TryGetValue(Normalize(key), out var name) ? name : FormattableString.Invariant($"0x{key:X2}");
 
     public static string GetDisplayLabel(string name) =>
         DisplayLabels.TryGetValue(name, out var label) ? label : name;
 
-    public static bool IsKnown(int key) => NameByKey.ContainsKey(key) || key is
+    public static bool IsKnown(int key) => NameByKey.ContainsKey(Normalize(key)) || key is
         0x03 or 0x0C or >= 0x15 and <= 0x1A or >= 0x1C and <= 0x1F or
         >= 0x29 and <= 0x2B or 0x2F or 0x5D or 0x5F or 0x6C or 0x90 or
         >= 0x92 and <= 0x96 or >= 0xA0 and <= 0xB7 or >= 0xC3 and <= 0xD2 or
@@ -95,6 +104,7 @@ public static class KeyNames
             int.TryParse(name.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out key) &&
             IsKnown(key) && !IsModifierKey(key))
         {
+            key = Normalize(key);
             return true;
         }
 

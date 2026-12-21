@@ -658,7 +658,7 @@ internal sealed partial class SettingsWindow : Window
         using var lease = _hotkeys.Suspend();
         var value = _draft.Hotkeys.Get(action);
         var input = new TextBox { IsReadOnly = true, Text = DisplayShortcut(action), Header = "Press the shortcut you want to use" };
-        var feedback = UiStyles.Description("If Remote Desktop does not forward a key, try another shortcut, such as F9.");
+        var feedback = UiStyles.Description("Print Screen is supported through Remote Desktop, including the screenshot key.");
         AutomationProperties.SetAutomationId(input, "ShortcutRecorder");
         AutomationProperties.SetAutomationId(feedback, "ShortcutFeedback");
         var content = new StackPanel { Spacing = 8 };
@@ -671,9 +671,9 @@ internal sealed partial class SettingsWindow : Window
             IsPrimaryButtonEnabled = string.IsNullOrWhiteSpace(value) || Hotkey.TryParse(value, out _),
         };
         var capture = new HotkeyCapture();
-        void Capture(VirtualKey virtualKey, bool keyUp = false)
+        void Capture(VirtualKey virtualKey, VirtualKey originalKey, int scanCode, bool extended, bool keyUp = false)
         {
-            var keyCode = (int)virtualKey;
+            var keyCode = KeyNames.Resolve((int)virtualKey, (int)originalKey, scanCode, extended);
             var modifiers = HotkeyModifiers.None;
             if (Win32.IsKeyDown(Win32.VK_CONTROL)) modifiers |= HotkeyModifiers.Ctrl;
             if (Win32.IsKeyDown(Win32.VK_MENU)) modifiers |= HotkeyModifiers.Alt;
@@ -683,25 +683,26 @@ internal sealed partial class SettingsWindow : Window
             if (result == HotkeyCaptureResult.Ignored) return;
             if (result == HotkeyCaptureResult.Unsupported)
             {
-                feedback.Text = "This key isn't supported. Try another key, such as F9. Remote Desktop may not forward it.";
+                feedback.Text = "This key isn't supported. Try another key, such as F9.";
                 dialog.IsPrimaryButtonEnabled = false;
                 return;
             }
             value = key.ToString();
             input.Text = key.ToDisplayString();
-            feedback.Text = "If Remote Desktop does not forward a key, try another shortcut, such as F9.";
+            feedback.Text = "Print Screen is supported through Remote Desktop, including the screenshot key.";
             dialog.IsPrimaryButtonEnabled = true;
         }
         input.KeyDown += (_, args) =>
         {
             if (args.Key == VirtualKey.Escape) return;
-            Capture(args.Key);
+            Capture(args.Key, args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey);
             args.Handled = true;
         };
         input.KeyUp += (_, args) =>
         {
-            if (args.Key != VirtualKey.Snapshot) return;
-            Capture(args.Key, keyUp: true);
+            var key = KeyNames.Resolve((int)args.Key, (int)args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey);
+            if (!KeyNames.IsPrintScreen(key)) return;
+            Capture(args.Key, args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey, keyUp: true);
             args.Handled = true;
         };
         dialog.Opened += (_, _) => input.Focus(FocusState.Programmatic);
