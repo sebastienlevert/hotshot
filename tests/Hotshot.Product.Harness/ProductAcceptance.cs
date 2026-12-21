@@ -108,6 +108,8 @@ internal static class ProductAcceptance
                 await ReadyAsync(settings);
                 var path = Find<TextBlock>(settings.Content, "SettingsLocalPath");
                 if (path.Text != paths.SettingsFile) throw new InvalidDataException("Settings did not show the isolated local configuration path.");
+                var configuration = await WindowScreenshot.CaptureAsync(WinRT.Interop.WindowNative.GetWindowHandle(settings));
+                await ImageCodec.SavePngAsync(configuration, Path.Combine(output, "settings-local-configuration.png"));
                 settings.SelectPage(SettingsPage.Hotkeys);
                 await ReadyAsync(settings);
                 var edit = Descendants(settings.Content).OfType<Button>().Single(button =>
@@ -122,6 +124,8 @@ internal static class ProductAcceptance
                 if (!feedback.Text.Contains("Print Screen", StringComparison.Ordinal) ||
                     !feedback.Text.Contains("Remote Desktop", StringComparison.Ordinal))
                     throw new InvalidDataException("Shortcut feedback does not confirm Remote Desktop screenshot support.");
+                var recorder = await WindowScreenshot.CaptureAsync(WinRT.Interop.WindowNative.GetWindowHandle(settings));
+                await ImageCodec.SavePngAsync(recorder, Path.Combine(output, "settings-shortcut-recorder.png"));
                 var cancel = Descendants(popup.Child).OfType<Button>().Single(button => Equals(button.Content, "Cancel"));
                 Invoke(cancel);
                 await UntilAsync(() => !VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
