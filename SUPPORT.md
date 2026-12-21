@@ -18,7 +18,7 @@ A safe flattened export or a generated example is better than a private screensh
 | Capture/clipboard output missing | General clipboard/save choices, folder permissions, and the visible error. Videos/GIFs copy as files. |
 | MCP client cannot connect | App running in the same interactive Windows session, copied executable path, native access/history choices, timed grant, and approval. Run the generated-image test. |
 | Core edition cannot describe screenshots | Install the optional Copilot component explicitly or select an SDK-compatible external runtime; keep Copilot sign-in/model availability separate from component installation. |
-| OneDrive preferences do not arrive | The OneDrive client, selected shared path, pending/conflict status, and unapplied Settings edits. Settings roaming does not copy captures or grant permissions. |
+| Settings are missing or a shortcut shows `0x40` | Check **General > Settings on this device**; settings are not synchronized. In Remote Desktop, choose a forwarded key such as **Ctrl+Shift+F9**. |
 | Update waits | Finish work and leave Settings/editor inactive. Updates will not interrupt capture, recording, conversion, analysis, or unsaved edits. |
 
 ## Escalate the right way

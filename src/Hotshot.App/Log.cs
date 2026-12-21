@@ -3,7 +3,7 @@ using Hotshot.Core;
 
 namespace Hotshot;
 
-/// <summary>Tiny append-only file logger (%AppData%\Hotshot\hotshot.log, rotated at 1 MB).</summary>
+/// <summary>Tiny append-only file logger (%USERPROFILE%\.hotshot\hotshot.log, rotated at 1 MB).</summary>
 internal static class Log
 {
     private const long MaxSize = 1024 * 1024;

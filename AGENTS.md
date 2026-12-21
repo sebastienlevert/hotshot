@@ -34,7 +34,7 @@ Only the `dotnet` CLI is required (no Visual Studio). The app is unpackaged (`Wi
 - Win32 interop via `[LibraryImport]` source-generated P/Invoke in a `Native*.cs` file per project; COM/D3D/MF via Vortice.
 - Libraries must not contain `.xaml` files (unpackaged PRI merging is fragile); build UI in code there. XAML is fine in `Hotshot.App`.
 - Physical pixels everywhere for capture coordinates (process is Per-Monitor V2 DPI aware).
-- User data lives in `%AppData%\Hotshot` (settings.json, history.json, thumbnails, originals). `%LocalAppData%\Hotshot` belongs to the Velopack installer.
+- User data lives in `%USERPROFILE%\.hotshot` (settings.json, history.json, thumbnails, originals). `%LocalAppData%\Hotshot` belongs to the Velopack installer. Settings do not synchronize through OneDrive.
 - Never block the UI thread on encoding or disk IO; clipboard first, then save.
 - Captures are silent. Tray activation opens/focuses the editor/history workspace without selecting the newest item. Settings use adaptive navigation, grouped cards and automatic validated persistence.
 - Center the capped Settings column in the space beside navigation; keep card text left-aligned and let compact windows fill the available width.

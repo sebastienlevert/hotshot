@@ -16,7 +16,7 @@ Reports are reviewed on a best-effort basis; no fixed response time or bounty is
 
 ## Boundaries worth understanding
 
-Cloud screenshot descriptions, live coding-agent access, and capture-history access are separate opt-in choices. An enabled coding client may send returned pixels/text to its own provider. OneDrive synchronizes portable preferences, not device-local permissions, credentials, captures, or history.
+Cloud screenshot descriptions, live coding-agent access, and capture-history access are separate opt-in choices. An enabled coding client may send returned pixels/text to its own provider. Hotshot configuration stays in `%USERPROFILE%\.hotshot`; it does not synchronize through OneDrive or another service.
 
 Source-app exclusions also apply to screenshots extracted from recordings and to frames extracted after trimming: derivatives retain the original app, window title and monitor metadata. Explicit approval does not override a known excluded app. Images with unknown source provenance, including imports and legacy workflow labels, require per-image approval even when automatic descriptions are enabled and review-before-upload is off. The approval dialog warns that the original app exclusion cannot be verified; review and redact the saved pixels first.
 

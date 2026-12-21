@@ -21,6 +21,11 @@ public sealed class HotkeyTests
     [InlineData("Ctrl")]
     [InlineData("Ctrl+A+B")]
     [InlineData("Ctrl+Banana")]
+    [InlineData("Ctrl+0x40")]
+    [InlineData("Ctrl+0x040")]
+    [InlineData("Ctrl+0xA0")]
+    [InlineData("Ctrl+0xE7")]
+    [InlineData("Ctrl+0xFF")]
     public void ParseInvalid(string text)
     {
         Assert.False(Hotkey.TryParse(text, out _));
@@ -47,5 +52,42 @@ public sealed class HotkeyTests
     public void DisplayStringUsesFriendlyLabels()
     {
         Assert.Equal("Ctrl + Shift + PrtScn", Hotkey.Parse("Ctrl+Shift+PrintScreen").ToDisplayString());
+    }
+
+    [Fact]
+    public void UndefinedVirtualKeyIsNotARecognizedKeyboardKey()
+    {
+        Assert.False(KeyNames.IsKnown(0x40));
+        Assert.False(KeyNames.TryGetKey("0x40", out _));
+        Assert.True(KeyNames.IsKnown(KeyNames.PrintScreen));
+        Assert.True(KeyNames.TryGetKey("0x2C", out var printScreen));
+        Assert.Equal(KeyNames.PrintScreen, printScreen);
+        Assert.True(KeyNames.TryGetKey("0xAD", out var mute));
+        Assert.Equal(0xAD, mute);
+    }
+
+    [Fact]
+    public void PrintScreenCanArriveOnlyOnKeyUpAndDoesNotRepeatAfterKeyDown()
+    {
+        var capture = new HotkeyCapture();
+        Assert.Equal(HotkeyCaptureResult.Captured, capture.Capture(KeyNames.PrintScreen, true, HotkeyModifiers.Ctrl, out var key));
+        Assert.Equal(Hotkey.Parse("Ctrl+PrintScreen"), key);
+        Assert.Equal(HotkeyCaptureResult.Captured, capture.Capture(KeyNames.PrintScreen, false, HotkeyModifiers.Ctrl, out key));
+        Assert.Equal(Hotkey.Parse("Ctrl+PrintScreen"), key);
+        Assert.Equal(HotkeyCaptureResult.Ignored, capture.Capture(KeyNames.PrintScreen, true, HotkeyModifiers.None, out _));
+        Assert.Equal(HotkeyCaptureResult.Captured, capture.Capture(KeyNames.PrintScreen, true, HotkeyModifiers.None, out key));
+        Assert.Equal(Hotkey.Parse("PrintScreen"), key);
+    }
+
+    [Fact]
+    public void UnsupportedInputAndModifiersDoNotProduceAHotkey()
+    {
+        var capture = new HotkeyCapture();
+        Assert.Equal(HotkeyCaptureResult.Unsupported, capture.Capture(0x40, false, HotkeyModifiers.Ctrl, out var key));
+        Assert.True(key.IsEmpty);
+        Assert.Equal(HotkeyCaptureResult.Ignored, capture.Capture(0xA0, false, HotkeyModifiers.None, out _));
+        Assert.Equal(HotkeyCaptureResult.Ignored, capture.Capture(0x78, true, HotkeyModifiers.None, out _));
+        Assert.Equal(HotkeyCaptureResult.Captured, capture.Capture(0x78, false, HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, out key));
+        Assert.Equal(Hotkey.Parse("Ctrl+Shift+F9"), key);
     }
 }

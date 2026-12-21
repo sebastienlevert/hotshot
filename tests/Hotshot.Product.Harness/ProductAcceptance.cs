@@ -11,7 +11,6 @@ using Hotshot.Editor;
 using Hotshot.Editor.Model;
 using Hotshot.Interop;
 using Hotshot.Shell;
-using Hotshot.Settings;
 using Hotshot.Views;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Dispatching;
@@ -66,7 +65,6 @@ internal static class ProductAcceptance
                 Console.Error.WriteLine("Required accessibility checks failed; collecting independent native window evidence before failing the run.");
             }
             app = new AppServices(paths, DispatcherQueue.GetForCurrentThread());
-            app.StopSettingsSync();
             app.Failed += operationFailures.Add;
             using var messages = new MessageWindow("Hotshot.Acceptance." + Guid.NewGuid().ToString("N"));
             using var hotkeys = new HotkeyManager(messages);
@@ -97,17 +95,35 @@ internal static class ProductAcceptance
             await report.CheckAsync("settings-native-responsive-header", () => ProductMedia.CheckSettingsHeaderAsync(settings));
             await report.CheckAsync("settings-native-plain-language-default-pages", () => CheckSettingsCopyAsync(settings, output));
             await report.CheckAsync("settings-native-centered-responsive-pages", () => CheckSettingsAlignmentAsync(settings, output));
-            await report.CheckAsync("onedrive-capture-default-prefers-work-and-retains-pictures-location", () =>
+            await report.CheckAsync("capture-default-uses-windows-pictures-and-settings-stay-local", () =>
             {
-                var personal = new OneDriveFolder("Generated personal", Path.Combine(profile, "OneDrive-personal"));
-                var work = new OneDriveFolder("Generated work", Path.Combine(profile, "OneDrive-work"), WorkOrSchool: true);
-                var pictures = Path.Combine(profile, "Pictures");
-                if (OneDriveFolders.GetDefaultCaptureFolder([personal, work], pictures) != Path.Combine(work.Path, "Pictures", "Hotshot") ||
-                    OneDriveFolders.GetDefaultCaptureFolder([personal], pictures) != Path.Combine(personal.Path, "Pictures", "Hotshot") ||
-                    OneDriveFolders.GetDefaultCaptureFolder([], pictures) != Path.Combine(pictures, "Hotshot") ||
-                    OneDriveFolders.GetDefaultCaptureFolder([work], Path.Combine(work.Path, "Localized-pictures")) != Path.Combine(work.Path, "Localized-pictures", "Hotshot"))
-                    throw new InvalidDataException("Capture defaults must prefer work OneDrive, then personal, preserving a redirected Pictures folder.");
+                if (AppPaths.DefaultSaveFolder != Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Hotshot") ||
+                    paths.SettingsFile != Path.Combine(profile, "settings.json"))
+                    throw new InvalidDataException("Fresh captures must use Windows Pictures and settings must use the isolated local profile.");
                 return Task.CompletedTask;
+            });
+            await report.CheckAsync("settings-native-local-path-and-shortcut-recorder", async () =>
+            {
+                settings.SelectPage(SettingsPage.General);
+                await ReadyAsync(settings);
+                var path = Find<TextBlock>(settings.Content, "SettingsLocalPath");
+                if (path.Text != paths.SettingsFile) throw new InvalidDataException("Settings did not show the isolated local configuration path.");
+                settings.SelectPage(SettingsPage.Hotkeys);
+                await ReadyAsync(settings);
+                var edit = Descendants(settings.Content).OfType<Button>().Single(button =>
+                    AutomationProperties.GetName(button) == "Edit Capture region shortcut");
+                Invoke(edit);
+                await UntilAsync(() => VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
+                    .Any(popup => Descendants(popup.Child).OfType<TextBox>().Any(input => AutomationProperties.GetAutomationId(input) == "ShortcutRecorder")),
+                    "The shortcut recorder did not open.");
+                var popup = VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
+                    .Single(popup => Descendants(popup.Child).OfType<TextBox>().Any(input => AutomationProperties.GetAutomationId(input) == "ShortcutRecorder"));
+                var feedback = Find<TextBlock>(popup.Child, "ShortcutFeedback");
+                if (!feedback.Text.Contains("F9", StringComparison.Ordinal)) throw new InvalidDataException("Shortcut feedback does not offer a Remote Desktop alternative.");
+                var cancel = Descendants(popup.Child).OfType<Button>().Single(button => Equals(button.Content, "Cancel"));
+                Invoke(cancel);
+                await UntilAsync(() => !VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
+                    .Any(open => ReferenceEquals(open, popup)), "The shortcut recorder did not close.");
             });
             await report.CheckAsync("native-full-window-snap-targets", CheckWindowSnapAsync);
             await report.CheckAsync("capture-overlay-native-escape-cancellation", OverlayKeyboardChecks.RunAsync);
@@ -263,9 +279,9 @@ internal static class ProductAcceptance
                 await ProductMedia.CheckSetupAsync(settings, app);
                 if (app.Settings.General.CopyToClipboard || app.Settings.General.DescribeScreenshots ||
                     app.Settings.General.RecognizeScreenshotText || app.Settings.Agents.Enabled || app.Settings.Agents.AllowHistoryAccess ||
-                    app.Settings.General.StartWithWindows || app.SharedSettingsFile is not null ||
+                    app.Settings.General.StartWithWindows ||
                     hotkeys.Status.Values.Any(status => status.State == HotkeyState.Registered))
-                    throw new InvalidDataException("Native setup changed isolated privacy, synchronization or global hotkey permissions.");
+                    throw new InvalidDataException("Native setup changed isolated privacy or global hotkey permissions.");
                 await settings.SavePendingAsync();
             });
             await report.CheckAsync("isolated-native-operation-and-profile-cleanup", async () =>
@@ -277,7 +293,6 @@ internal static class ProductAcceptance
                 await Task.Delay(250);
                 await app.CheckpointHistoryAsync();
                 if (!await app.SaveAsync()) throw new IOException("Could not flush the isolated acceptance profile.");
-                app.StopSettingsSync();
                 app.Dispose(); app = null;
                 Directory.Delete(profile, recursive: true);
                 if (Directory.Exists(profile)) throw new IOException("The synthetic profile was not removed.");
@@ -292,7 +307,6 @@ internal static class ProductAcceptance
             settings?.Close();
             if (app is not null)
             {
-                app.StopSettingsSync();
                 await app.SaveAsync();
                 app.Dispose();
             }

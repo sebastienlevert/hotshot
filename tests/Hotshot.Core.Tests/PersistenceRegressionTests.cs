@@ -279,22 +279,17 @@ public sealed class PersistenceRegressionTests : IDisposable
     }
 
     [Fact]
-    public void InvalidSyncModeCannotChangeConfigurationOrSharedPreferences()
+    public void InvalidDraftCannotChangeLocalSettings()
     {
-        var cloud = Path.Combine(_directory, "cloud");
-        Directory.CreateDirectory(cloud);
         var local = Path.Combine(_directory, "local", "settings.json");
-        var store = new RoamingSettingsStore(local, () => cloud);
+        var store = new SettingsStore(local);
         var settings = store.Load();
-        var configuration = Path.Combine(Path.GetDirectoryName(local)!, "settings-sync.json");
-        var configurationBefore = File.ReadAllBytes(configuration);
-        var sharedBefore = File.ReadAllBytes(store.SharedFilePath!);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => store.Configure(settings, (SettingsSyncMode)123, null));
-
-        Assert.Equal(SettingsSyncMode.Automatic, store.Mode);
-        Assert.Equal(configurationBefore, File.ReadAllBytes(configuration));
-        Assert.Equal(sharedBefore, File.ReadAllBytes(store.SharedFilePath!));
+        settings.General.Theme = AppTheme.Dark;
+        store.Save(settings);
+        var before = File.ReadAllBytes(local);
+        settings.Hotkeys.RegionScreenshot = "Ctrl+0x40";
+        Assert.Throws<ArgumentException>(() => store.Save(settings));
+        Assert.Equal(before, File.ReadAllBytes(local));
     }
 
     [Fact]

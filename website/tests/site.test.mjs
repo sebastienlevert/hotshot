@@ -24,8 +24,8 @@ test('Markdown renders stable anchors, callouts and scrollable tables', () => {
 
 test('search matches every term, ranks headings and handles empty or hostile-looking input as text', () => {
   const records = [
-    { title: 'General', heading: 'Data', text: 'OneDrive settings are portable.', group: 'Setup', url: '/general/' },
-    { title: 'Settings', heading: 'OneDrive settings', text: 'Portable preferences and paths.', group: 'Setup', url: '/onedrive/' },
+    { title: 'General', heading: 'Data', text: 'Settings stay local.', group: 'Setup', url: '/general/' },
+    { title: 'Settings', heading: 'Local settings', text: 'OneDrive synchronization is not supported.', group: 'Setup', url: '/onedrive/' },
   ];
   assert.equal(searchDocuments(records, 'onedrive settings')[0].url, '/onedrive/');
   assert.equal(searchDocuments(records, 'onedrive missing').length, 0);

@@ -70,7 +70,6 @@ internal static class Program
                     Console.WriteLine("Read-only display metadata is unavailable; no HDR/mixed-DPI success is inferred.");
                 }
             }
-            Environment.SetEnvironmentVariable("HOTSHOT_SETTINGS_SYNC_MODE", "local");
             Console.WriteLine($"Starting isolated WinUI harness: process={RuntimeInformation.ProcessArchitecture}, OS={RuntimeInformation.OSArchitecture}, acceptance={UiAcceptance}.");
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Application.Start(parameters =>

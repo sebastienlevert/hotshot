@@ -71,30 +71,17 @@ The app assembly owns Windows App SDK initialization for the Product/Agents inte
 ### Run a development copy safely
 
 > [!WARNING]
-> A normal development launch uses the real `%AppData%\Hotshot` profile. Debug mode is not an isolated sandbox. Back up settings/history and private originals before experimenting with persistence, migration, cleanup, or recovery.
+> A normal development launch uses the real `%USERPROFILE%\.hotshot` profile. Debug mode is not an isolated sandbox. Back up settings/history and private originals before experimenting with persistence, migration, cleanup, or recovery.
 
 Finish any recording or unsaved edits, then exit the installed tray app before launching a development copy. Otherwise, Hotshot's single-instance handling can forward your command to the already-running version.
 
-To keep development preference changes out of your real OneDrive folder, set the process-local override before launching:
-
-```powershell
-$env:HOTSHOT_SETTINGS_SYNC_MODE = 'local'
-dotnet run --project src\Hotshot.App\Hotshot.App.csproj -p:Platform=x64
-```
-
-This disables OneDrive settings roaming for that launch; **it does not isolate the local profile**. The harnesses described below provide isolation where noted. Debug builds do not modify the Windows startup registration, and unmanaged development builds cannot auto-update themselves.
-
-After exiting the development app, remove the override from that terminal before starting your normal installed copy:
-
-```powershell
-Remove-Item Env:\HOTSHOT_SETTINGS_SYNC_MODE
-```
+Settings stay on this device and are not synchronized. The harnesses described below provide isolation where noted. Debug builds do not modify the Windows startup registration, and unmanaged development builds cannot auto-update themselves.
 
 ## Repository map
 
 | Path | Responsibility |
 |---|---|
-| `src\Hotshot.Core` | Pure `net10.0` settings, portable preference merge/persistence, filename tokens, history/search, hotkeys, and shared models. No Windows APIs. |
+| `src\Hotshot.Core` | Pure `net10.0` local settings, draft merge/persistence, filename tokens, history/search, hotkeys, and shared models. No Windows APIs. |
 | `src\Hotshot.Capture` | GDI/window capture, image encoding, clipboard, monitor/window enumeration, and capture pixel handling. |
 | `src\Hotshot.Recording` | Windows.Graphics.Capture, D3D11/Vortice, Media Foundation H.264/AAC MP4 encoding, and WASAPI/NAudio audio. |
 | `src\Hotshot.Gif` | MP4 decoding, quantization, and managed GIF writing. |
@@ -128,11 +115,11 @@ Capture coordinates are **physical pixels**. Maintain Per-Monitor V2 DPI behavio
 
 ### Protect data and permissions
 
-User data belongs in `%AppData%\Hotshot`, not the installer-owned `%LocalAppData%\Hotshot` directory. Keep persistence atomic, recoverable, and backward-compatible; never repair a settings/history problem by silently resetting user data.
+User data belongs in `%USERPROFILE%\.hotshot`, not the installer-owned `%LocalAppData%\Hotshot` directory. Keep persistence atomic, recoverable, and backward-compatible; never repair a settings/history problem by silently resetting user data.
 
-Portable OneDrive preferences are a whitelist. Capture/runtime paths, microphone IDs, counters, layouts, project baseline IDs, cloud-AI enable/review choices, and **all agent permissions** stay local. Invalid shared files and conflicting edits must remain recoverable. A local OneDrive file is not proof of completed cloud transport.
+Settings are local. Capture/runtime paths, microphone IDs, counters, layouts, project baseline IDs, cloud-AI enable/review choices, and **all agent permissions** stay on the device. Invalid local files and conflicting edits must remain recoverable.
 
-Cloud image analysis and agent/history access are opt-in. Do not enable them through migration, roaming settings, a test fixture, or an agent request. Review/redaction must not leak private originals or old text metadata through a flattened export.
+Cloud image analysis and agent/history access are opt-in. Do not enable them through migration, a test fixture, or an agent request. Review/redaction must not leak private originals or old text metadata through a flattened export.
 
 Do not add credentials, private screenshots, app-data dumps, generated binaries, or machine-specific paths to commits. Keep automatic update restarts behind the existing idle/unsaved-work checks.
 

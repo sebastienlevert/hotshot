@@ -8,7 +8,7 @@ public enum SetupStep
     Folder,
     Shortcuts,
     Output,
-    OneDrive,
+    Configuration,
     Privacy,
     Connection,
     Finish,

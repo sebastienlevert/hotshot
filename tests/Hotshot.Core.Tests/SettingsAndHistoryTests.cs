@@ -75,17 +75,16 @@ public sealed class SettingsAndHistoryTests : IDisposable
     }
 
     [Fact]
-    public void PreferredCaptureFolderStaysDeviceLocalWhenPreferencesRoam()
+    public void PreferredCaptureFoldersStayDeviceLocal()
     {
-        var root = Path.Combine(_dir, "cloud");
-        Directory.CreateDirectory(root);
         var work = Path.Combine(_dir, "work", "Pictures", "Hotshot");
         var personal = Path.Combine(_dir, "personal", "Pictures", "Hotshot");
-        var first = new RoamingSettingsStore(Path.Combine(_dir, "a", "settings.json"), () => root, defaultSaveFolder: work);
-        var second = new RoamingSettingsStore(Path.Combine(_dir, "b", "settings.json"), () => root, defaultSaveFolder: personal);
+        var first = new SettingsStore(Path.Combine(_dir, "a", "settings.json"), defaultSaveFolder: work);
+        var second = new SettingsStore(Path.Combine(_dir, "b", "settings.json"), defaultSaveFolder: personal);
         Assert.Equal(work, first.Load().General.SaveFolder);
         Assert.Equal(personal, second.Load().General.SaveFolder);
-        Assert.DoesNotContain("saveFolder", File.ReadAllText(first.SharedFilePath!), StringComparison.OrdinalIgnoreCase);
+        first.Save(first.Load());
+        Assert.False(File.Exists(second.FilePath));
     }
 
     [Fact]

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Hotshot.Core.Hotkeys;
 
 namespace Hotshot.Core.Settings;
 
@@ -26,6 +28,7 @@ public sealed class SettingsStore
     public event EventHandler<AppSettings>? Saved;
 
     public string FilePath => _path;
+    public string? RecoveryMessage { get; private set; }
 
     public static string Serialize(AppSettings settings) =>
         JsonSerializer.Serialize(settings, SettingsJsonContext.Default.AppSettings);
@@ -40,9 +43,22 @@ public sealed class SettingsStore
     {
         lock (_gate)
         {
+            RecoveryMessage = null;
             try
             {
-                return Deserialize(File.ReadAllText(_path));
+                var json = File.ReadAllText(_path);
+                var settings = Deserialize(json);
+                var invalid = Enum.GetValues<HotkeyAction>().Where(action => IsUndefinedShortcut(settings.Hotkeys.Get(action))).ToArray();
+                if (invalid.Length > 0)
+                {
+                    var backup = _path + ".invalid-hotkeys-" + Guid.NewGuid().ToString("N");
+                    File.Copy(_path, backup);
+                    foreach (var action in invalid) settings.Hotkeys.Set(action, string.Empty);
+                    Save(settings, validate: false);
+                    RecoveryMessage = "Unsupported shortcuts were cleared and the original settings were preserved at " + backup +
+                        ". Choose another shortcut in Settings.";
+                }
+                return settings;
             }
             catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
@@ -63,20 +79,35 @@ public sealed class SettingsStore
         return settings.Normalize();
     }
 
-    public void Save(AppSettings settings)
+    public AppSettings Save(AppSettings settings) => Save(settings, validate: true);
+
+    private AppSettings Save(AppSettings settings, bool validate)
     {
+        var candidate = settings.Clone();
         lock (_gate)
         {
+            if (validate)
+            {
+                var errors = candidate.Validate();
+                if (errors.Count > 0) throw new ArgumentException(string.Join(" ", errors));
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             var temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(temp, Serialize(settings.Normalize()));
+                File.WriteAllText(temp, Serialize(candidate.Normalize()));
                 File.Move(temp, _path, overwrite: true);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }
+        Saved?.Invoke(this, candidate);
+        return candidate;
+    }
 
-        Saved?.Invoke(this, settings);
+    private static bool IsUndefinedShortcut(string? value)
+    {
+        var key = value?.Split('+').LastOrDefault()?.Trim();
+        return key is not null && key.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(key.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code) && code == 0x40;
     }
 }

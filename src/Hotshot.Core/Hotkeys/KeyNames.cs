@@ -77,7 +77,12 @@ public static class KeyNames
     public static string GetDisplayLabel(string name) =>
         DisplayLabels.TryGetValue(name, out var label) ? label : name;
 
-    public static bool IsKnown(int key) => NameByKey.ContainsKey(key);
+    public static bool IsKnown(int key) => NameByKey.ContainsKey(key) || key is
+        0x03 or 0x0C or >= 0x15 and <= 0x1A or >= 0x1C and <= 0x1F or
+        >= 0x29 and <= 0x2B or 0x2F or 0x5D or 0x5F or 0x6C or 0x90 or
+        >= 0x92 and <= 0x96 or >= 0xA0 and <= 0xB7 or >= 0xC3 and <= 0xD2 or
+        0xDF or 0xE1 or 0xE2 or 0xE3 or 0xE4 or 0xE6 or >= 0xE9 and <= 0xFB or
+        0xFD or 0xFE;
 
     public static bool TryGetKey(string name, out int key)
     {
@@ -88,7 +93,7 @@ public static class KeyNames
 
         if (name.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(name.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out key) &&
-            key is > 0 and < 0xFF)
+            IsKnown(key) && !IsModifierKey(key))
         {
             return true;
         }

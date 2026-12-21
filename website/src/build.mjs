@@ -118,7 +118,7 @@ ${header({ ...assets, docs })}${content}${footer(assets)}${searchDialog()}
 </body></html>`;
   }
   files.set('index.html', page({ title: 'Hotshot', description: 'A native Windows screenshot and recording app that quietly copies and saves, with editing, OCR, comparisons, and optional coding-agent tools.', content: home(assets) }));
-  files.set('docs/index.html', page({ title: 'Documentation', description: 'Clear, searchable Hotshot guides for capture, editing, recording, OneDrive, AI, MCP tools, troubleshooting, and development.', route: 'docs/', docs: true, content: docsLanding({ base, documents }) }));
+  files.set('docs/index.html', page({ title: 'Documentation', description: 'Clear, searchable Hotshot guides for capture, editing, recording, local settings, AI, MCP tools, troubleshooting, and development.', route: 'docs/', docs: true, content: docsLanding({ base, documents }) }));
   for (const doc of documents) {
     const source = (await fs.readFile(path.join(root, ...doc.source.split('/')), 'utf8')).replace(/\r\n?/g, '\n');
     const markdown = [doc.introduction, ...(doc.sections ? doc.sections.map(selection => section(source, selection)) : [source.replace(/^# .+\n/, '')])].filter(Boolean).join('\n\n');
