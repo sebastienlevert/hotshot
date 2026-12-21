@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.23](https://github.com/sebastienlevert/hotshot/compare/v0.1.22...v0.1.23) (2026-12-21)
+
+
+### Bug Fixes
+
+* keep settings local and handle remote shortcut keys ([#38](https://github.com/sebastienlevert/hotshot/issues/38)) ([6595f45](https://github.com/sebastienlevert/hotshot/commit/6595f45460406b61eef986e1f100f1e7edc39bf9))
+
 ## [0.1.22](https://github.com/sebastienlevert/hotshot/compare/v0.1.21...v0.1.22) (2026-10-20)
 
 
