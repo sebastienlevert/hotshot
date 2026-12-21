@@ -74,7 +74,7 @@ public sealed class PortableSettings
     public AppSettings ApplyTo(AppSettings device)
     {
         if (General is null || Hotkeys is null || Naming is null || Capture is null || Recording is null || Gif is null ||
-            Library is null || Export is null) throw new InvalidDataException("Shared settings contain a missing section.");
+            Library is null || Export is null) throw new InvalidDataException("Settings contain a missing section.");
         var result = device.Clone();
         result.General.Theme = General.Theme;
         result.General.StartWithWindows = General.StartWithWindows;
@@ -98,35 +98,27 @@ public sealed class PortableSettings
         result.Library.SavedSearches = Library.SavedSearches ?? [];
         result = result.Clone();
         var errors = result.Validate();
-        if (errors.Count > 0) throw new InvalidDataException("Shared settings are invalid: " + string.Join(" ", errors));
+        if (errors.Count > 0) throw new InvalidDataException("Settings are invalid: " + string.Join(" ", errors));
         return result;
     }
 }
 
-public sealed class SharedSettingsDocument
-{
-    public int SchemaVersion { get; set; } = 1;
-    public PortableSettings Preferences { get; set; } = new();
-}
-
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true, UseStringEnumConverter = true)]
-[JsonSerializable(typeof(SharedSettingsDocument))]
 [JsonSerializable(typeof(PortableSettings))]
-[JsonSerializable(typeof(SettingsSyncConfiguration))]
-public sealed partial class SharedSettingsJson : JsonSerializerContext;
+public sealed partial class SettingsDraftJson : JsonSerializerContext;
 
 public static class PortableSettingsMerge
 {
     public static PortableSettings Merge(PortableSettings baseline, PortableSettings local, PortableSettings remote)
     {
-        var old = JsonSerializer.SerializeToNode(baseline, SharedSettingsJson.Default.PortableSettings)!;
-        var mine = JsonSerializer.SerializeToNode(local, SharedSettingsJson.Default.PortableSettings)!;
-        var theirs = JsonSerializer.SerializeToNode(remote, SharedSettingsJson.Default.PortableSettings)!;
+        var old = JsonSerializer.SerializeToNode(baseline, SettingsDraftJson.Default.PortableSettings)!;
+        var mine = JsonSerializer.SerializeToNode(local, SettingsDraftJson.Default.PortableSettings)!;
+        var theirs = JsonSerializer.SerializeToNode(remote, SettingsDraftJson.Default.PortableSettings)!;
         var conflicts = new List<string>();
         var result = MergeNode(old, mine, theirs, "", conflicts);
-        if (conflicts.Count > 0) throw new SettingsSyncConflictException(conflicts);
-        return JsonSerializer.Deserialize(result, SharedSettingsJson.Default.PortableSettings)
-            ?? throw new InvalidDataException("Merged shared settings are empty.");
+        if (conflicts.Count > 0) throw new InvalidOperationException("Settings changed in two places: " + string.Join(", ", conflicts));
+        return JsonSerializer.Deserialize(result, SettingsDraftJson.Default.PortableSettings)
+            ?? throw new InvalidDataException("Merged settings are empty.");
     }
 
     private static JsonNode? MergeNode(JsonNode? old, JsonNode? mine, JsonNode? theirs, string path, List<string> conflicts)
@@ -143,10 +135,4 @@ public static class PortableSettingsMerge
         conflicts.Add(path);
         return mine?.DeepClone();
     }
-}
-
-public sealed class SettingsSyncConflictException(IReadOnlyList<string> fields)
-    : IOException("OneDrive preferences changed on both machines: " + string.Join(", ", fields) + ". Resolve the conflict in Settings > General.")
-{
-    public IReadOnlyList<string> Fields { get; } = fields;
 }

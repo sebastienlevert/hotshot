@@ -246,7 +246,7 @@ internal sealed partial class SettingsWindow
                 SetupStep.Folder => "Where should your files go?",
                 SetupStep.Shortcuts => "Choose how to start a capture.",
                 SetupStep.Output => "Copy, save, or both.",
-                SetupStep.OneDrive => "Share preferences, not your captures.",
+                SetupStep.Configuration => "Settings stay on this device.",
                 SetupStep.Privacy => "Keep your choices, or turn features off.",
                 SetupStep.Connection => "Optional: check your assistant connection.",
                 _ => "Finish saves your choices.",
@@ -332,12 +332,12 @@ internal sealed partial class SettingsWindow
                     UpdateOutputNote();
                     stepBody.Children.Add(outputNote);
                     break;
-                case SetupStep.OneDrive:
-                    stepBody.Children.Add(QuickStartText(_app.SettingsSyncStatus, "QuickStartOneDriveStatus"));
-                    stepBody.Children.Add(UiStyles.Description("OneDrive shares preferences. Captures, sign-ins and permissions stay on this device."));
-                    var oneDrive = QuickStartButton("Open settings across devices", "QuickStartOpenOneDrive");
-                    oneDrive.Click += (_, _) => OpenPage(SettingsPage.General);
-                    stepBody.Children.Add(oneDrive);
+                case SetupStep.Configuration:
+                    stepBody.Children.Add(QuickStartText(_app.Paths.SettingsFile, "QuickStartConfigurationPath"));
+                    stepBody.Children.Add(UiStyles.Description("Settings stay in your user profile and are not synchronized."));
+                    var configuration = QuickStartButton("Open local settings", "QuickStartOpenConfiguration");
+                    configuration.Click += (_, _) => OpenPage(SettingsPage.General);
+                    stepBody.Children.Add(configuration);
                     AddHandoffNote();
                     break;
                 case SetupStep.Privacy:
@@ -412,7 +412,7 @@ internal sealed partial class SettingsWindow
                         ? $"{(session.ShortcutsNeedingAttention == 0 && session.RegisteredShortcuts > 0 ? "✓" : "○")} Shortcuts: {session.RegisteredShortcuts} active, {session.ShortcutsNeedingAttention} need attention."
                         : "○ Shortcuts not checked."));
                     checklist.Children.Add(UiStyles.Description($"✓ Clipboard: {OnOff(session.CopyToClipboard)}; saved files: {OnOff(session.SaveToFile)}."));
-                    checklist.Children.Add(UiStyles.Description("✓ OneDrive settings unchanged."));
+                    checklist.Children.Add(UiStyles.Description("✓ Settings stay on this device."));
                     var privacyChanges = new[]
                     {
                         (session.TurnOffAiDescriptions, "Copilot descriptions"),
@@ -534,7 +534,7 @@ internal sealed partial class SettingsWindow
         if (destination is { } page)
         {
             if (page == SettingsPage.General)
-                NavigateSearch(new SearchResult(SettingsPage.General, "Settings across devices", "onedrive"));
+                NavigateSearch(new SearchResult(SettingsPage.General, "Settings on this device", "local configuration"));
             else SelectPage(page);
         }
         else if (_navigation.SelectedItem is NavigationViewItem { Tag: SettingsPage selected }) RenderPage(selected);
@@ -573,7 +573,7 @@ internal sealed partial class SettingsWindow
         SetupStep.Folder => "Save folder",
         SetupStep.Shortcuts => "Keyboard shortcuts",
         SetupStep.Output => "Copy and save",
-        SetupStep.OneDrive => "Settings across devices",
+        SetupStep.Configuration => "Settings on this device",
         SetupStep.Privacy => "Privacy",
         SetupStep.Connection => "Connection",
         _ => "Ready",

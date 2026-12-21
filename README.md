@@ -10,7 +10,7 @@ Hotshot is a native Windows screenshot and screen-recording app. It lives in you
 
 **Works on:** Windows 10 build 19041 or newer and Windows 11, on x64 and ARM64. The release includes .NET and the Windows App SDK; you do not need to install them separately. Basic capture and editing do not require an account.
 
-**Jump to:** [Settings](#set-it-up-your-way) | [Editing and library](#edit-organize-and-compare) | [Video and GIFs](#record-video-and-make-gifs) | [OneDrive](#keep-settings-across-machines-with-onedrive) | [AI and agents](#optional-ai-and-coding-agents) | [Troubleshooting](#troubleshooting)
+**Jump to:** [Settings](#set-it-up-your-way) | [Editing and library](#edit-organize-and-compare) | [Video and GIFs](#record-video-and-make-gifs) | [Local configuration](#local-settings) | [AI and agents](#optional-ai-and-coding-agents) | [Troubleshooting](#troubleshooting)
 
 ## What can I do with it?
 
@@ -21,7 +21,7 @@ Hotshot is a native Windows screenshot and screen-recording app. It lives in you
 | Find an older capture | Browse filenames and search tags, projects, recognized text, and optional AI descriptions. |
 | Record a walkthrough | Record MP4 with optional system/microphone audio, pause, trim, extract frames, and convert to GIF. |
 | Check a visual change | Compare screenshots with a swipe view, pixel differences, alignment, ignored regions, and project baselines. |
-| Keep your setup consistent | Roam portable preferences across machines through OneDrive, without copying device permissions. |
+| Keep your setup local | Store configuration in your Windows user profile without synchronizing it across devices. |
 | Work with a coding agent | Opt into local MCP screenshot tools and portable skills for supported coding clients. |
 
 ## Install Hotshot
@@ -39,7 +39,7 @@ Run the installer and launch Hotshot. Installation is for your Windows user and 
 
 ### Core or Full?
 
-Releases from **0.1.14** offer two editions. **Core** is the smaller download: capture, editing, recording, OCR, comparisons, OneDrive settings, and MCP tools are included; the cloud-AI runtime is optional. Core assets have `Hotshot-Core-` in their name. **Full** includes the Copilot runtime and keeps the existing `Hotshot-win-` asset names.
+Releases from **0.1.14** offer two editions. **Core** is the smaller download: capture, editing, recording, OCR, comparisons, local settings, and MCP tools are included; the cloud-AI runtime is optional. Core assets have `Hotshot-Core-` in their name. **Full** includes the Copilot runtime and keeps the existing `Hotshot-win-` asset names.
 
 For Full, choose the [x64 installer](https://github.com/sebastienlevert/hotshot/releases/latest/download/Hotshot-win-x64-Setup.exe) or [ARM64 installer](https://github.com/sebastienlevert/hotshot/releases/latest/download/Hotshot-win-arm64-Setup.exe); Full portable ZIPs are also on the release page. The 0.1.14 x64 Core installer is about **151 MB**, versus **206 MB** for Full.
 
@@ -56,15 +56,14 @@ For the portable version, extract the **entire ZIP** to a permanent, writable fo
 
 1. Start Hotshot. Look for its amber-and-coral lightning icon near the Windows clock; it may be under **Show hidden icons**.
 2. Press **Print Screen**. Drag to select a region, or click a window.
-3. Paste into another app with **Ctrl+V**. Screenshots also save to **Pictures\Hotshot in OneDrive** (work/school first, then personal), or local Pictures without OneDrive.
+3. Paste into another app with **Ctrl+V**. Screenshots also save to **Pictures\Hotshot** in your Windows Pictures folder.
 4. Click the tray icon when you want to review or edit it. Choose its filename to load it into the editor.
 
 **No window appears after a screenshot. That is intentional.** Capturing, copying, and saving happen without opening the editor or changing its selection.
 
 No first-run tour or setup is required. Clipboard copying, file saving and window
-snapping are on; Copilot descriptions and assistant access stay off. Available
-OneDrive is used for settings automatically. New installs also prefer OneDrive
-for captures; existing folder choices are kept.
+snapping are on; Copilot descriptions and assistant access stay off. Settings
+stay in your Windows user profile. Existing capture-folder choices are kept.
 An optional setup check is available under **About Hotshot > Set up Hotshot**.
 
 If Print Screen opens Snipping Tool instead, see [Troubleshooting](#troubleshooting).
@@ -81,6 +80,7 @@ If Print Screen opens Snipping Tool instead, see [Troubleshooting](#troubleshoot
 | **Escape**, in the capture overlay | Cancel without taking a screenshot. |
 
 Change shortcuts under **Settings > Keyboard shortcuts**. Select a shortcut, press the new combination, then choose **Apply** or **Clear**. Hotshot reports invalid, duplicate, or unavailable shortcuts.
+The screenshot/Print Screen key is supported through Remote Desktop and RDCMan.
 
 **Click the tray icon** to open or focus Editor and history. **Right-click it** for capture commands, recording controls, Settings, the captures folder, and Exit. Closing Settings or the editor does not quit the tray app.
 
@@ -94,7 +94,7 @@ Right-click the tray icon and open **Settings**. Changes save automatically when
 | Choose where captures go | **General > Captures folder**; use the folder picker |
 | Turn clipboard copying or file saving on/off | **General > Copy captures to clipboard / Save captures to files** |
 | Run when you sign into Windows | **General > Start with Windows**; enabled by default in release builds |
-| Keep preferences in OneDrive or only on this PC | **General > Settings across devices** |
+| Find your local configuration file | **General > Settings on this device** |
 | Delay a screenshot, include the pointer, or recognize text | **Screenshots** |
 | Choose audio sources, microphone, quality, and frame rate | **Screen recording** |
 | Set GIF size, frame rate, dithering, and looping | **GIF conversion** |
@@ -200,9 +200,8 @@ For a GIF, select an MP4 and choose **Convert to GIF**, enable automatic GIF cre
 
 ## Choose folders and filenames
 
-New installs use **Pictures\Hotshot in work/school OneDrive**, or personal OneDrive
-if no work/school account is available. Without OneDrive, captures stay in local
-**Pictures\Hotshot**. Existing folder choices and files are never moved.
+New installs use **Pictures\Hotshot** in the Windows Pictures folder. Existing
+folder choices and files are never moved, including when you explicitly chose OneDrive.
 Change it under **General > Captures folder**; canceling the picker keeps the current location.
 
 Under **File naming**, set separate patterns for screenshots and recordings/GIFs. The live preview shows the result; the token dropdown includes examples and inserts a token at the cursor.
@@ -226,35 +225,25 @@ Both `/` and `\` create subfolders in a naming pattern. Hotshot supplies the fil
 | Capture context | `{type}`, `{app}`, `{title}`, `{monitor}`, `{width}`, `{height}` |
 | Identifiers | `{counter}`, `{counter:4}`, `{rand}`, `{rand:8}`, `{guid}`, `{computer}`, `{user}` |
 
-Counters are local to each machine; they are not a shared OneDrive sequence.
+Counters are local to each machine.
 
 </details>
 
-## Keep settings across machines with OneDrive
+## Local settings
 
-When a local OneDrive folder is available, Hotshot automatically creates or loads:
+Settings stay in your Windows user profile at `%USERPROFILE%\.hotshot\settings.json`.
+Open **General > Settings on this device** to see the exact path.
 
-```text
-<OneDrive>\Apps\Hotshot\settings.json
-```
+Existing local settings are copied from `%AppData%\Hotshot` when upgrading.
+An existing `.hotshot` configuration is not overwritten. History and private
+originals are preserved; saved captures stay in the folder you chose.
 
-On your other Windows machines, sign into the same OneDrive account, let that folder synchronize, and install a current Hotshot release. Each machine reads the portable preferences while keeping its own device settings.
+### OneDrive settings are not synchronized
 
-| Shared preferences | Kept on each machine |
-|---|---|
-| Theme, startup preference, hotkeys, filename patterns | Capture folder, runtime path, microphone device ID |
-| Clipboard/save choices, capture and recording options, GIF options | Window positions, splitter width, counters, first-run state |
-| Local-OCR preference, AI exclusion list, export presets, saved searches | Cloud-AI enable/review choices, all coding-agent permissions, project baseline IDs |
-
-**This syncs settings, not captures or history.** Hotshot does not share a folder with other people or change OneDrive permissions. The OneDrive desktop client handles uploads/downloads; seeing a local file does not prove cloud transfer is complete.
-
-The default capture folder is inside OneDrive when available, so OneDrive can
-upload those saved images and recordings. History, private originals and sign-ins
-remain on this device; their folders are not part of the capture-folder default.
-
-Under **General > Settings across devices**, choose another OneDrive root, reload shared preferences, or select **Use local preferences only**. The page shows the exact file paths and status. Local-only mode does not delete the shared file.
-
-Offline edits stay in the local cache and are retried. Incoming changes apply when the app is idle and Settings is not being edited. Independent field edits merge; conflicting edits require you to choose which preferences to keep. If OneDrive creates extra settings conflict-copy JSON files, review and move those copies before resolving the conflict. Invalid files are not silently replaced with defaults.
+Hotshot does not synchronize settings through OneDrive or another service.
+If you explicitly choose a captures folder backed up by OneDrive or another
+service, that service may upload captures independently. It does not sync Hotshot
+configuration, history, or permissions.
 
 ## Optional AI and coding agents
 
@@ -262,7 +251,7 @@ Offline edits stay in the local cache and are retried. Incoming changes apply wh
 
 Open **Settings > Screenshots > Copilot account > Sign in with GitHub** and complete authorization in your browser. No separate Copilot CLI or GitHub CLI installation is required. Full bundles the runtime; in Core, install the optional Copilot component first. **Check sign-in** can also reuse an existing Copilot/GitHub CLI sign-in. Browser cookies alone are not authorization, and environment credentials can take priority over stored sign-ins.
 
-Sign-in uses the runtime's GitHub browser authorization with PKCE and Windows secure credential storage. Hotshot does not request a pasted token, embed an OAuth secret, or put credentials in settings, OneDrive or logs. Pending sign-in is cancellable, times out after five minutes, and is stopped when Settings closes. Plaintext token storage is refused.
+Sign-in uses the runtime's GitHub browser authorization with PKCE and Windows secure credential storage. Hotshot does not request a pasted token, embed an OAuth secret, or put credentials in settings or logs. Pending sign-in is cancellable, times out after five minutes, and is stopped when Settings closes. Plaintext token storage is refused.
 
 Turn on **Copilot descriptions** for searchable summaries. This is **off by default**, requires a GitHub Copilot plan and an image-capable model, and uses your plan. Signing in alone sends no screenshots and grants no access.
 
@@ -289,9 +278,9 @@ Read the [coding-agent setup and tool reference](https://github.com/sebastienlev
 | Capture, editing, comparison, local OCR | Processed locally by Hotshot; no image upload is required. |
 | Copilot descriptions, if enabled | Screenshot pixels go to your signed-in GitHub Copilot account and consume model quota. |
 | Coding-agent access, if enabled | The requesting client receives permitted images/text and may send them to its own model provider. |
-| OneDrive settings | Portable preferences go into your local OneDrive folder; the OneDrive client handles cloud transport. |
+| Configuration | Settings stay in your Windows user profile; no cloud synchronization is enabled. |
 
-If your **captures folder** is backed up by OneDrive or another service, that service may upload images independently of Hotshot's settings-sync feature. Review your chosen folder as well as your AI/agent permissions.
+If your **captures folder** is backed up by OneDrive or another service, that service may upload images independently of Hotshot. Review your chosen folder as well as your AI/agent permissions.
 
 ## Updates and local data
 
@@ -302,8 +291,7 @@ Check status or choose **Check now** under **Settings > About Hotshot > Automati
 | Location | Contents |
 |---|---|
 | Your chosen captures folder | Saved PNG, MP4, GIF, and exported files |
-| `%AppData%\Hotshot` | Local settings/cache, sync configuration, history, thumbnails, logs, and private originals/sidecars |
-| `<OneDrive>\Apps\Hotshot\settings.json` | Portable preferences, when settings roaming is enabled |
+| `%USERPROFILE%\.hotshot` | Local settings, history, thumbnails, logs, and private originals/sidecars |
 | `%LocalAppData%\Hotshot` | Installer-managed application files; not the place to keep user captures |
 
 Updates keep your profile outside the installer directory. Use the workspace's backup/cleanup actions instead of manually deleting application-data files.
@@ -313,6 +301,7 @@ Updates keep your profile outside the installer directory. Use the workspace's b
 | What you see | What to try |
 |---|---|
 | Print Screen opens Snipping Tool | Disable Windows' Print Screen shortcut for screen snipping, or assign a different shortcut in Hotshot. |
+| The screenshot shortcut does not fire in Remote Desktop | Hotshot supports the `0x40` screenshot-key alias. Make sure Hotshot runs on the remote PC and the RDP/RDCMan client forwards the key. |
 | Nothing opens after a screenshot | This is expected. Paste with **Ctrl+V**, open the captures folder, or click the tray icon and select a filename. |
 | You cannot find the tray icon | Check Windows' hidden tray icons and confirm Hotshot is running. |
 | A capture is not copied or saved | Check the clipboard/file switches under General and your capture-folder permissions. An MP4/GIF clipboard item is a file. |
@@ -320,7 +309,7 @@ Updates keep your profile outside the installer directory. Use the workspace's b
 | OCR finds no text | Check Windows OCR language support and whether the image contains readable text. |
 | Copilot descriptions fail | Check your sign-in and Copilot plan, then **View description progress**. Your screenshot is safe. |
 | A coding agent cannot connect | Keep Hotshot running in the same Windows session; check permissions, timed grants, and the copied executable path. Reconnect the client's MCP server after an update. |
-| OneDrive settings do not change on another PC | Check both OneDrive clients, the shared path, and sync/conflict status. Resolve pending edits and use **Reload shared preferences** when idle. |
+| Settings are missing after an update | Check **General > Settings on this device**. Existing local settings are copied from the legacy profile; there is no cross-device sync. |
 | An update is ready but not applied | Finish current work and leave the editor/Settings inactive or closed. Hotshot will not interrupt active work to restart. |
 
 For a bug report, include your Hotshot and Windows versions, what you did, and what went wrong. **About Hotshot > Show details** provides troubleshooting information. Remove private details before sharing it. Never attach originals, your whole app-data folder, or sign-in information.

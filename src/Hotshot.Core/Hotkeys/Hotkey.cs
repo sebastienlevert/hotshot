@@ -53,11 +53,25 @@ public static class HotkeyActionExtensions
 }
 
 /// <summary>A key combination expressed with Win32 virtual-key codes.</summary>
-public readonly record struct Hotkey(HotkeyModifiers Modifiers, int Key)
+public readonly record struct Hotkey
 {
+    public Hotkey(HotkeyModifiers modifiers, int key)
+    {
+        Modifiers = modifiers;
+        Key = KeyNames.Normalize(key);
+    }
+
+    public HotkeyModifiers Modifiers { get; }
+    public int Key { get; }
     public static Hotkey None => default;
 
     public bool IsEmpty => Key == 0;
+
+    public void Deconstruct(out HotkeyModifiers modifiers, out int key)
+    {
+        modifiers = Modifiers;
+        key = Key;
+    }
 
     public override string ToString()
     {

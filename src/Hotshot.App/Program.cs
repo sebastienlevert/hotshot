@@ -1,3 +1,4 @@
+using Hotshot.Core;
 using Hotshot.Shell;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -45,6 +46,7 @@ public static class Program
 
         try
         {
+            AppPaths.Default.EnsureCreated();
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Application.Start(p =>
             {

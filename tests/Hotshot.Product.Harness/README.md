@@ -54,9 +54,8 @@ XAML compilation. UIA queries stay scoped to this harness's own HWND/process.
 First-launch checks verify a ready workspace with no automatic tour, quiet
 background startup, explicit commands and shortcut-attention handling. Guided
 setup is exercised only as an optional, manually opened settings feature.
-Capture-default checks use supplied synthetic account paths: work/school
-OneDrive before personal, a redirected Pictures folder when applicable, and
-local Pictures without OneDrive. They never query the user's OneDrive accounts.
+Capture-default checks use the Windows Pictures location without querying
+OneDrive accounts. Local settings use the isolated fixture profile.
 
 Build and execute **on the matching native architecture**, using a task-owned
 output directory (local validation uses the session's C-drive artifact area):

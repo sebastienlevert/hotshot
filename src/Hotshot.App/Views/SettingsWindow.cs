@@ -28,7 +28,6 @@ internal sealed partial class SettingsWindow : Window
     private readonly HotkeyManager _hotkeys;
     private AppSettings _draft;
     private AppSettings _draftBaseline;
-    private TextBlock _syncStatus = UiStyles.Description(string.Empty);
     private readonly NavigationView _navigation = new()
     {
         IsSettingsVisible = false, IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed,
@@ -190,8 +189,6 @@ internal sealed partial class SettingsWindow : Window
         if (_app.Updates is { } updates) updates.StatusChanged += RefreshUpdateStatus;
         if (_app.AgentServer is { } agents) agents.StatusChanged += RefreshAgentStatus;
         if (_app.Descriptions is { } descriptions) descriptions.Changed += RefreshAiStatus;
-        _app.SettingsSyncStatusChanged += RefreshSyncStatus;
-        _app.SharedSettingsReloaded += ReloadSharedPreferences;
         AppWindow.Closing += async (_, args) =>
         {
             if (_allowClose) return;
@@ -216,8 +213,6 @@ internal sealed partial class SettingsWindow : Window
             if (_app.Updates is { } updates) updates.StatusChanged -= RefreshUpdateStatus;
             if (_app.AgentServer is { } agents) agents.StatusChanged -= RefreshAgentStatus;
             if (_app.Descriptions is { } descriptions) descriptions.Changed -= RefreshAiStatus;
-            _app.SettingsSyncStatusChanged -= RefreshSyncStatus;
-            _app.SharedSettingsReloaded -= ReloadSharedPreferences;
         };
         WindowTools.Configure(this, 1050, 790, excludeFromCapture: false, app: _app, layoutKey: "settings");
     }
@@ -314,7 +309,7 @@ internal sealed partial class SettingsWindow : Window
         yield return new(SettingsPage.Agents, "Connect an assistant", "coding agent copilot claude cursor vscode codex mcp configuration skills");
         yield return new(SettingsPage.Agents, "Extra tools", "plugins skills marketplace install visual verification screenshot");
         yield return new(SettingsPage.General, "Keep saved captures searchable", "library retention archive history");
-        yield return new(SettingsPage.General, "Settings across devices", "onedrive sync roaming preferences machines cloud settings");
+        yield return new(SettingsPage.General, "Settings on this device", "local configuration profile file path");
         yield return new(SettingsPage.Capture, "Review before sending", "ai cloud analysis privacy redact approval");
         yield return new(SettingsPage.Capture, "Exclude apps", "applications ai privacy process cloud");
         yield return new(SettingsPage.Recording, "Microphone device", "audio input selection");
@@ -396,7 +391,7 @@ internal sealed partial class SettingsWindow : Window
                 Toggle(panel, "Keep saved captures searchable", "Keep saved files in history, without a time limit.",
                     _draft.Library.KeepSavedCaptures, value => _draft.Library.KeepSavedCaptures = value);
                 Note(panel, "Click Hotshot in the taskbar tray to browse and edit.");
-                SettingsSynchronization(panel);
+                LocalConfiguration(panel);
                 break;
             case SettingsPage.Capture:
                 Section(panel, "Text");
@@ -663,23 +658,52 @@ internal sealed partial class SettingsWindow : Window
         using var lease = _hotkeys.Suspend();
         var value = _draft.Hotkeys.Get(action);
         var input = new TextBox { IsReadOnly = true, Text = DisplayShortcut(action), Header = "Press the shortcut you want to use" };
-        input.KeyDown += (_, args) =>
+        var feedback = UiStyles.Description("Print Screen is supported through Remote Desktop, including the screenshot key.");
+        AutomationProperties.SetAutomationId(input, "ShortcutRecorder");
+        AutomationProperties.SetAutomationId(feedback, "ShortcutFeedback");
+        var content = new StackPanel { Spacing = 8 };
+        content.Children.Add(input);
+        content.Children.Add(feedback);
+        var dialog = new ContentDialog
         {
-            if (args.Key is VirtualKey.Control or VirtualKey.Menu or VirtualKey.Shift or VirtualKey.LeftWindows or VirtualKey.RightWindows or VirtualKey.Escape) return;
+            Title = action.DisplayName(), Content = content, PrimaryButtonText = "Apply",
+            SecondaryButtonText = "Clear", CloseButtonText = "Cancel", XamlRoot = _navigation.XamlRoot,
+            IsPrimaryButtonEnabled = string.IsNullOrWhiteSpace(value) || Hotkey.TryParse(value, out _),
+        };
+        var capture = new HotkeyCapture();
+        void Capture(VirtualKey virtualKey, VirtualKey originalKey, int scanCode, bool extended, bool keyUp = false)
+        {
+            var keyCode = KeyNames.Resolve((int)virtualKey, (int)originalKey, scanCode, extended);
             var modifiers = HotkeyModifiers.None;
             if (Win32.IsKeyDown(Win32.VK_CONTROL)) modifiers |= HotkeyModifiers.Ctrl;
             if (Win32.IsKeyDown(Win32.VK_MENU)) modifiers |= HotkeyModifiers.Alt;
             if (Win32.IsKeyDown(Win32.VK_SHIFT)) modifiers |= HotkeyModifiers.Shift;
             if (Win32.IsKeyDown(Win32.VK_LWIN) || Win32.IsKeyDown(Win32.VK_RWIN)) modifiers |= HotkeyModifiers.Win;
-            var key = new Hotkey(modifiers, (int)args.Key);
+            var result = capture.Capture(keyCode, keyUp, modifiers, out var key);
+            if (result == HotkeyCaptureResult.Ignored) return;
+            if (result == HotkeyCaptureResult.Unsupported)
+            {
+                feedback.Text = "This key isn't supported. Try another key, such as F9.";
+                dialog.IsPrimaryButtonEnabled = false;
+                return;
+            }
             value = key.ToString();
             input.Text = key.ToDisplayString();
+            feedback.Text = "Print Screen is supported through Remote Desktop, including the screenshot key.";
+            dialog.IsPrimaryButtonEnabled = true;
+        }
+        input.KeyDown += (_, args) =>
+        {
+            if (args.Key == VirtualKey.Escape) return;
+            Capture(args.Key, args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey);
             args.Handled = true;
         };
-        var dialog = new ContentDialog
+        input.KeyUp += (_, args) =>
         {
-            Title = action.DisplayName(), Content = input, PrimaryButtonText = "Apply",
-            SecondaryButtonText = "Clear", CloseButtonText = "Cancel", XamlRoot = _navigation.XamlRoot,
+            var key = KeyNames.Resolve((int)args.Key, (int)args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey);
+            if (!KeyNames.IsPrintScreen(key)) return;
+            Capture(args.Key, args.OriginalKey, (int)args.KeyStatus.ScanCode, args.KeyStatus.IsExtendedKey, keyUp: true);
+            args.Handled = true;
         };
         dialog.Opened += (_, _) => input.Focus(FocusState.Programmatic);
         var result = await dialog.ShowAsync();

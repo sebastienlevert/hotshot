@@ -243,7 +243,9 @@ internal static class AccessibilityChecks
             tools.FontSize = 14;
             tools.SelectedItem = EditorTool.Arrow;
             commands.IsOpen = false;
-            await Task.Delay(150);
+            // Keep Undo in the primary toolbar while comparing its center with the custom controls.
+            commands.IsDynamicOverflowEnabled = false;
+            await Task.Delay(200);
             var controls = new FrameworkElement[] { tools, color, stroke, preview };
             var previousRight = double.NegativeInfinity;
             var buttonCenter = undo.TransformToVisual(commands).TransformPoint(new Windows.Foundation.Point(0, undo.ActualHeight / 2)).Y;

@@ -42,7 +42,6 @@ internal static class ProductMedia
         {
             Log.FilePath = Path.Combine(profile, "fixture.log");
             app = new AppServices(new AppPaths(profile), DispatcherQueue.GetForCurrentThread());
-            app.StopSettingsSync();
             app.Settings.General.SaveFolder = Path.Combine(profile, "captures");
             app.Settings.General.CopyToClipboard = false;
             app.Settings.General.DescribeScreenshots = false;
@@ -175,7 +174,6 @@ internal static class ProductMedia
             comparison?.Close();
             workspace?.CloseForShutdown();
             settings?.Close();
-            app?.StopSettingsSync();
             if (app is not null) await app.CheckpointHistoryAsync();
             if (app is not null) await app.SaveAsync();
             app?.Dispose();

@@ -56,7 +56,7 @@ test('documentation has navigation, callouts, code copying and remembered theme'
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await page.goto('docs/onedrive/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveText('OneDrive settings sync');
+  await expect(page.locator('.docs-sidebar a[aria-current="page"]')).toHaveText('Local settings');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -85,8 +85,8 @@ test('documentation remains readable without JavaScript', async ({ browser, base
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(`${baseURL}docs/onedrive/`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('OneDrive settings sync');
-  await expect(page.getByText('This syncs settings, not captures or history.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Local settings');
+  await expect(page.getByText('Settings stay in your Windows user profile', { exact: false })).toBeVisible();
   await expect(page.locator('.docs-sidebar')).toBeVisible();
   await context.close();
 });

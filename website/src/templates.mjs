@@ -61,7 +61,7 @@ export function searchDialog() {
     <div class="search-top"><div class="search-label-row"><span id="search-title">Find your next step.</span>
       <button class="icon-button" data-search-close aria-label="Close search">${icon('close')}</button></div>
       <label for="docs-query" class="small">Search the Hotshot documentation</label>
-      <input class="search-input" id="docs-query" type="search" placeholder="OneDrive, redaction, filename tokens..." autocomplete="off" spellcheck="false"></div>
+      <input class="search-input" id="docs-query" type="search" placeholder="Settings, redaction, filename tokens..." autocomplete="off" spellcheck="false"></div>
     <p class="search-status" role="status" aria-live="polite">Search guides, settings, tools, and troubleshooting.</p>
     <ul class="search-results" aria-label="Search results"></ul>
     <p class="search-hint">Ctrl/Cmd + K to search · Arrow keys to explore · Enter to open · Escape to close</p>
@@ -129,8 +129,8 @@ export function home({ base, version, logo, media }) {
         <a class="text-action" href="${base}docs/privacy/">Know what leaves your machine ${icon('arrow')}</a></div>
       <div class="control-list">
         <div>${icon('shield')}<h3>Your images. Your choice.</h3><p>Capture, editing, comparison, and Windows OCR work locally. Cloud AI and agent/history access start off.</p></div>
-        <div>${icon('sync')}<h3>Same setup. Different PC.</h3><p>OneDrive roams preferences, not your library. Device paths, AI choices, and agent permissions stay local.</p>
-          <a href="${base}docs/onedrive/">Settings sync ${icon('arrow')}</a></div>
+        <div>${icon('sync')}<h3>Your setup. This PC.</h3><p>Settings stay in your Windows user profile. They do not synchronize across devices.</p>
+          <a href="${base}docs/onedrive/">Local settings ${icon('arrow')}</a></div>
       </div>
     </div></section>
     <section class="section agent-section"><div class="container agent-layout">
@@ -157,7 +157,7 @@ export function home({ base, version, logo, media }) {
       <details><summary>Will a window pop up after every screenshot?</summary><p>No. Captures are silent. They are copied and saved according to your settings. Open the workspace from the tray only when you want it.</p></details>
       <details><summary>Do I need Copilot or another account?</summary><p>Not for capture, recording, editing, comparison, or local OCR. Optional Copilot descriptions require a signed-in account and use model quota.</p></details>
       <details><summary>Can I skip the installer?</summary><p>Yes. Extract the complete managed-portable ZIP into a permanent writable folder. Keep the files together. Installers and managed-portable releases support automatic updates.</p></details>
-      <details><summary>Does OneDrive upload my screenshots?</summary><p>New installs save captures inside work/school OneDrive, or personal OneDrive if available. OneDrive can upload those files. Existing folder choices stay unchanged; history and private originals remain local.</p></details>
+      <details><summary>Does OneDrive upload my screenshots?</summary><p>Hotshot does not synchronize settings through OneDrive. If you choose a captures folder backed up by OneDrive, that service may upload your files. Existing folder choices stay unchanged.</p></details>
       <details><summary>What if Print Screen opens Snipping Tool?</summary><p>Disable Windows' screen-snipping shortcut for Print Screen, or choose another shortcut in Hotshot. <a href="${base}docs/troubleshooting/">Get troubleshooting help</a>.</p></details>
       <details><summary>Does Hotshot upload captures or scroll automatically?</summary><p>No. Hotshot keeps capture workflows local and uses guided scrolling. Public capture sharing, upload services, and fully automated scrolling are not included. <a href="${base}docs/troubleshooting/#current-boundaries">Current limits</a>.</p></details>
     </div></div></section>
