@@ -10,6 +10,7 @@ using Hotshot.Core.Settings;
 using Hotshot.Editor;
 using Hotshot.Editor.Model;
 using Hotshot.Interop;
+using Hotshot.Recording;
 using Hotshot.Shell;
 using Hotshot.Views;
 using Microsoft.Graphics.Canvas.UI.Xaml;
@@ -109,7 +110,7 @@ internal static class ProductAcceptance
                 var path = Find<TextBlock>(settings.Content, "SettingsLocalPath");
                 if (path.Text != paths.SettingsFile) throw new InvalidDataException("Settings did not show the isolated local configuration path.");
                 var configuration = await WindowScreenshot.CaptureAsync(WinRT.Interop.WindowNative.GetWindowHandle(settings));
-                await ImageCodec.SavePngAsync(configuration, Path.Combine(output, "settings-local-configuration.png"));
+                await ImageCodec.SavePngAsync(configuration.Image, Path.Combine(output, "settings-local-configuration.png"));
                 settings.SelectPage(SettingsPage.Hotkeys);
                 await ReadyAsync(settings);
                 var edit = Descendants(settings.Content).OfType<Button>().Single(button =>
@@ -125,7 +126,7 @@ internal static class ProductAcceptance
                     !feedback.Text.Contains("Remote Desktop", StringComparison.Ordinal))
                     throw new InvalidDataException("Shortcut feedback does not confirm Remote Desktop screenshot support.");
                 var recorder = await WindowScreenshot.CaptureAsync(WinRT.Interop.WindowNative.GetWindowHandle(settings));
-                await ImageCodec.SavePngAsync(recorder, Path.Combine(output, "settings-shortcut-recorder.png"));
+                await ImageCodec.SavePngAsync(recorder.Image, Path.Combine(output, "settings-shortcut-recorder.png"));
                 var cancel = Descendants(popup.Child).OfType<Button>().Single(button => Equals(button.Content, "Cancel"));
                 Invoke(cancel);
                 await UntilAsync(() => !VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
