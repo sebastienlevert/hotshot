@@ -195,7 +195,7 @@ internal sealed partial class SettingsWindow
             var observed = _hotkeys.Status.Values.ToArray();
             if (observed.Length == 0) return;
             session.RecordShortcuts(observed.Count(status => status.State == HotkeyState.Registered),
-                observed.Count(status => status.State is HotkeyState.Conflict or HotkeyState.Duplicate or HotkeyState.Invalid or HotkeyState.Paused ||
+                observed.Count(status => status.State is HotkeyState.Conflict or HotkeyState.Duplicate or HotkeyState.Invalid or HotkeyState.Paused or HotkeyState.Reserved ||
                     status.Action == HotkeyAction.RegionScreenshot && status.State == HotkeyState.Unset), _hotkeys.IsPaused);
         }
 
