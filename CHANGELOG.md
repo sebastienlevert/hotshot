@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.24](https://github.com/sebastienlevert/hotshot/compare/v0.1.23...v0.1.24) (2026-12-22)
+
+
+### Bug Fixes
+
+* explain Remote Desktop reserved screenshot shortcut ([#43](https://github.com/sebastienlevert/hotshot/issues/43)) ([9b9036e](https://github.com/sebastienlevert/hotshot/commit/9b9036efd77af2a4f2dcb3c9fb1f956fc1b3c3e6))
+
 ## [0.1.23](https://github.com/sebastienlevert/hotshot/compare/v0.1.22...v0.1.23) (2026-12-21)
 
 
