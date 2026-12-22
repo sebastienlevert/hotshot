@@ -67,6 +67,9 @@ public readonly record struct Hotkey
 
     public bool IsEmpty => Key == 0;
 
+    public bool IsRemoteDesktopReserved(bool isRemoteDesktop) =>
+        isRemoteDesktop && Key == KeyNames.PrintScreen && Modifiers == (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt);
+
     public void Deconstruct(out HotkeyModifiers modifiers, out int key)
     {
         modifiers = Modifiers;

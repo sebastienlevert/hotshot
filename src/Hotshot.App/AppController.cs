@@ -339,7 +339,8 @@ internal sealed partial class AppController : IDisposable
     }
 
     internal bool PrintScreenNeedsAttention() =>
-        UsesPrintScreen() && SnippingToolKey.IsPrintScreenTakenByWindows();
+        UsesPrintScreen() && SnippingToolKey.IsPrintScreenTakenByWindows() ||
+        _hotkeys.Status.Values.Any(status => status.State == HotkeyState.Reserved);
 
     private bool UsesPrintScreen() =>
         _app.Settings.Hotkeys.GetBindings().Any(b => b.Hotkey.Key == 0x2C);
@@ -347,13 +348,16 @@ internal sealed partial class AppController : IDisposable
     private void ReportHotkeyConflicts()
     {
         var conflicts = _hotkeys.Status.Values.Where(s => s.State == HotkeyState.Conflict).ToList();
-        if (conflicts.Count == 0)
+        if (conflicts.Count > 0)
         {
+            var names = string.Join(", ", conflicts.Select(c => c.Hotkey.ToDisplayString()));
+            Notify("Shortcut already in use", $"{names} is used by another app. Click to change it.",
+                isError: true, onClick: () => ShowSettings(SettingsPage.Hotkeys));
             return;
         }
 
-        var names = string.Join(", ", conflicts.Select(c => c.Hotkey.ToDisplayString()));
-        Notify("Shortcut already in use", $"{names} is used by another app. Click to change it.",
-            isError: true, onClick: () => ShowSettings(SettingsPage.Hotkeys));
+        if (_hotkeys.Status.Values.Any(status => status.State == HotkeyState.Reserved))
+            Notify("Shortcut reserved by Remote Desktop", HotkeyManager.RemoteDesktopReservedMessage,
+                onClick: () => ShowSettings(SettingsPage.Hotkeys));
     }
 }

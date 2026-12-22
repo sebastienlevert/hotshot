@@ -13,6 +13,7 @@ internal enum HotkeyState
     Duplicate,
     Invalid,
     Paused,
+    Reserved,
 }
 
 internal sealed record HotkeyStatus(HotkeyAction Action, Hotkey Hotkey, HotkeyState State, string Message);
@@ -22,6 +23,8 @@ internal sealed class HotkeyManager : IDisposable
 {
     private const int AliasOffset = 0x100;
     private const long DuplicateWindowMilliseconds = 250;
+    private const string DefaultShortcutFeedback = "Print Screen is supported through Remote Desktop, including the screenshot key.";
+    internal const string RemoteDesktopReservedMessage = "Reserved by Remote Desktop for full screen. Use Ctrl+PrtScn or Ctrl+Shift+PrtScn.";
     private readonly MessageWindow _window;
     private readonly Dictionary<int, HotkeyAction> _registered = [];
     private HotkeySettings _settings = new();
@@ -29,9 +32,10 @@ internal sealed class HotkeyManager : IDisposable
     private int _suspendCount;
     private (HotkeyAction Action, int Id, long Timestamp)? _lastPress;
 
-    public HotkeyManager(MessageWindow window)
+    public HotkeyManager(MessageWindow window, bool? isRemoteDesktop = null)
     {
         _window = window;
+        IsRemoteDesktop = isRemoteDesktop ?? Win32.GetSystemMetrics(Win32.SM_REMOTESESSION) != 0;
         _window.HotkeyPressed += id =>
         {
             if (_registered.TryGetValue(id, out var action))
@@ -58,8 +62,24 @@ internal sealed class HotkeyManager : IDisposable
     /// <summary>User-controlled "pause hotkeys" toggle from the tray menu.</summary>
     public bool IsPaused { get; private set; }
 
+    public bool IsRemoteDesktop { get; }
+
     internal static int RegistrationId(HotkeyAction action, bool alias = false) =>
         (int)action + 1 + (alias ? AliasOffset : 0);
+
+    internal static HotkeyStatus RegistrationStatus(HotkeyAction action, Hotkey hotkey, bool primary, bool alias, bool isRemoteDesktop)
+    {
+        if (primary || alias)
+        {
+            if (hotkey.IsRemoteDesktopReserved(isRemoteDesktop))
+                return new(action, hotkey, HotkeyState.Reserved, RemoteDesktopReservedMessage);
+            return new(action, hotkey, HotkeyState.Registered, primary ? "Active" : "Active (Remote Desktop shortcut)");
+        }
+        return new(action, hotkey, HotkeyState.Conflict, "In use by another app or by Windows");
+    }
+
+    internal static string ShortcutFeedback(Hotkey hotkey, bool isRemoteDesktop) =>
+        hotkey.IsRemoteDesktopReserved(isRemoteDesktop) ? RemoteDesktopReservedMessage : DefaultShortcutFeedback;
 
     public void Apply(HotkeySettings settings)
     {
@@ -124,14 +144,7 @@ internal sealed class HotkeyManager : IDisposable
             var id = RegistrationId(action);
             var primary = Register(id, action, hotkey, hotkey.Key);
             var alias = hotkey.Key == KeyNames.PrintScreen && Register(RegistrationId(action, alias: true), action, hotkey, KeyNames.RemotePrintScreen);
-            if (primary || alias)
-            {
-                status[action] = new(action, hotkey, HotkeyState.Registered, primary ? "Active" : "Active (Remote Desktop shortcut)");
-            }
-            else
-            {
-                status[action] = new(action, hotkey, HotkeyState.Conflict, "In use by another app or by Windows");
-            }
+            status[action] = RegistrationStatus(action, hotkey, primary, alias, IsRemoteDesktop);
         }
 
         Status = status;

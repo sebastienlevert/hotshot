@@ -68,7 +68,7 @@ internal static class ProductAcceptance
             app = new AppServices(paths, DispatcherQueue.GetForCurrentThread());
             app.Failed += operationFailures.Add;
             using var messages = new MessageWindow("Hotshot.Acceptance." + Guid.NewGuid().ToString("N"));
-            using var hotkeys = new HotkeyManager(messages);
+            using var hotkeys = new HotkeyManager(messages, isRemoteDesktop: true);
             // Empty bindings initialize status without registering any global shortcut.
             hotkeys.Apply(app.Settings.Hotkeys);
             settings = new SettingsWindow(app, hotkeys,
@@ -113,6 +113,10 @@ internal static class ProductAcceptance
                 await ImageCodec.SavePngAsync(configuration.Image, Path.Combine(output, "settings-local-configuration.png"));
                 settings.SelectPage(SettingsPage.Hotkeys);
                 await ReadyAsync(settings);
+                var help = Find<TextBlock>(settings.Content, "RemoteDesktopShortcutHelp");
+                if (!help.Text.Contains("Ctrl+Alt+PrtScn", StringComparison.Ordinal) ||
+                    !help.Text.Contains("Ctrl+Shift+PrtScn", StringComparison.Ordinal))
+                    throw new InvalidDataException("The shortcuts page did not explain the Remote Desktop reserved chord and alternatives.");
                 var edit = Descendants(settings.Content).OfType<Button>().Single(button =>
                     AutomationProperties.GetName(button) == "Edit Capture region shortcut");
                 Invoke(edit);
@@ -131,11 +135,16 @@ internal static class ProductAcceptance
                 Invoke(cancel);
                 await UntilAsync(() => !VisualTreeHelper.GetOpenPopupsForXamlRoot(((FrameworkElement)settings.Content).XamlRoot)
                     .Any(open => ReferenceEquals(open, popup)), "The shortcut recorder did not close.");
+                var reserved = Hotkey.Parse("Ctrl+Alt+0x40");
+                if (HotkeyManager.ShortcutFeedback(reserved, true) != HotkeyManager.RemoteDesktopReservedMessage ||
+                    HotkeyManager.ShortcutFeedback(reserved, false) == HotkeyManager.RemoteDesktopReservedMessage ||
+                    HotkeyManager.ShortcutFeedback(Hotkey.Parse("Ctrl+Alt+Shift+PrintScreen"), true) == HotkeyManager.RemoteDesktopReservedMessage)
+                    throw new InvalidDataException("Shortcut recorder feedback did not distinguish the reserved chord.");
             });
             await report.CheckAsync("native-rdp-printscreen-alias-registration-and-dispatch", async () =>
             {
                 using var aliasMessages = new MessageWindow("Hotshot.AliasAcceptance." + Guid.NewGuid().ToString("N"));
-                using var aliasHotkeys = new HotkeyManager(aliasMessages);
+                using var aliasHotkeys = new HotkeyManager(aliasMessages, isRemoteDesktop: true);
                 var bindings = new HotkeySettings();
                 foreach (var action in Enum.GetValues<HotkeyAction>()) bindings.Set(action, "");
                 var aliasAction = HotkeyAction.OpenHistory;
@@ -155,6 +164,23 @@ internal static class ProductAcceptance
                 Win32.SendMessage(aliasMessages.Handle, Win32.WM_HOTKEY, HotkeyManager.RegistrationId(aliasAction, alias: true), 0);
                 if (received.Count != 2)
                     throw new InvalidDataException("A later RDP screenshot press was suppressed.");
+                var reserved = Hotkey.Parse("Ctrl+Alt+0x40");
+                var status = HotkeyManager.RegistrationStatus(aliasAction, reserved, primary: true, alias: true, isRemoteDesktop: true);
+                if (status.State != HotkeyState.Reserved || status.Message != HotkeyManager.RemoteDesktopReservedMessage)
+                    throw new InvalidDataException("A registered reserved chord was not distinguished from an active shortcut.");
+                if (HotkeyManager.RegistrationStatus(aliasAction, reserved, false, true, true).State != HotkeyState.Reserved ||
+                    HotkeyManager.RegistrationStatus(aliasAction, reserved, true, true, false).State != HotkeyState.Registered ||
+                    HotkeyManager.RegistrationStatus(aliasAction, reserved, false, false, true).State != HotkeyState.Conflict)
+                    throw new InvalidDataException("Reserved status did not preserve alias-only, local and conflict behavior.");
+                bindings.Set(aliasAction, reserved.ToString());
+                aliasHotkeys.Apply(bindings);
+                if (aliasHotkeys.Status[aliasAction].State is not (HotkeyState.Reserved or HotkeyState.Conflict))
+                    throw new InvalidDataException("The exact reserved chord could not be evaluated through native registration.");
+                if (aliasHotkeys.Status[aliasAction].State == HotkeyState.Reserved &&
+                    aliasHotkeys.Status[aliasAction].Message != HotkeyManager.RemoteDesktopReservedMessage)
+                    throw new InvalidDataException("Native registration did not expose the reserved shortcut warning.");
+                if (bindings.Get(aliasAction) != reserved.ToString())
+                    throw new InvalidDataException("Native reserved shortcut evaluation cleared the saved binding.");
             });
             await report.CheckAsync("native-full-window-snap-targets", CheckWindowSnapAsync);
             await report.CheckAsync("capture-overlay-native-escape-cancellation", OverlayKeyboardChecks.RunAsync);

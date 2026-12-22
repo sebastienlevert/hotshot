@@ -152,6 +152,7 @@ internal static unsafe partial class Win32
     public const int VK_LWIN = 0x5B;
     public const int VK_RWIN = 0x5C;
 
+    public const int SM_REMOTESESSION = 0x1000;
     public const int DLGC_WANTALLKEYS = 0x0004;
 
     public const uint MF_STRING = 0x0000;
@@ -369,6 +370,9 @@ internal static unsafe partial class Win32
 
     [LibraryImport("user32.dll")]
     public static partial int GetSystemMetricsForDpi(int index, uint dpi);
+
+    [LibraryImport("user32.dll")]
+    public static partial int GetSystemMetrics(int index);
 
     [LibraryImport("user32.dll")]
     public static partial uint GetDpiForSystem();

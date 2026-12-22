@@ -460,6 +460,12 @@ internal sealed partial class SettingsWindow : Window
                     Card(panel, action.DisplayName(), body, button);
                 }
                 RefreshHotkeyStatus();
+                if (_hotkeys.IsRemoteDesktop)
+                {
+                    var help = UiStyles.Description("Remote Desktop can use Ctrl+Alt+PrtScn for full screen before Hotshot receives it. Use Ctrl+PrtScn or Ctrl+Shift+PrtScn instead.");
+                    AutomationProperties.SetAutomationId(help, "RemoteDesktopShortcutHelp");
+                    panel.Children.Add(help);
+                }
                 Section(panel, "Windows shortcuts");
                 var windows = new Button { Content = "Open Windows keyboard settings" };
                 windows.Click += (_, _) => CaptureActions.OpenPath("ms-settings:easeofaccess-keyboard");
@@ -658,7 +664,8 @@ internal sealed partial class SettingsWindow : Window
         using var lease = _hotkeys.Suspend();
         var value = _draft.Hotkeys.Get(action);
         var input = new TextBox { IsReadOnly = true, Text = DisplayShortcut(action), Header = "Press the shortcut you want to use" };
-        var feedback = UiStyles.Description("Print Screen is supported through Remote Desktop, including the screenshot key.");
+        var valid = Hotkey.TryParse(value, out var initial);
+        var feedback = UiStyles.Description(HotkeyManager.ShortcutFeedback(initial, _hotkeys.IsRemoteDesktop));
         AutomationProperties.SetAutomationId(input, "ShortcutRecorder");
         AutomationProperties.SetAutomationId(feedback, "ShortcutFeedback");
         var content = new StackPanel { Spacing = 8 };
@@ -668,7 +675,7 @@ internal sealed partial class SettingsWindow : Window
         {
             Title = action.DisplayName(), Content = content, PrimaryButtonText = "Apply",
             SecondaryButtonText = "Clear", CloseButtonText = "Cancel", XamlRoot = _navigation.XamlRoot,
-            IsPrimaryButtonEnabled = string.IsNullOrWhiteSpace(value) || Hotkey.TryParse(value, out _),
+            IsPrimaryButtonEnabled = valid,
         };
         var capture = new HotkeyCapture();
         void Capture(VirtualKey virtualKey, VirtualKey originalKey, int scanCode, bool extended, bool keyUp = false)
@@ -689,7 +696,7 @@ internal sealed partial class SettingsWindow : Window
             }
             value = key.ToString();
             input.Text = key.ToDisplayString();
-            feedback.Text = "Print Screen is supported through Remote Desktop, including the screenshot key.";
+            feedback.Text = HotkeyManager.ShortcutFeedback(key, _hotkeys.IsRemoteDesktop);
             dialog.IsPrimaryButtonEnabled = true;
         }
         input.KeyDown += (_, args) =>

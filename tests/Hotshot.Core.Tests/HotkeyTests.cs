@@ -72,6 +72,22 @@ public sealed class HotkeyTests
         Assert.Equal(0xAD, mute);
     }
 
+    [Theory]
+    [InlineData("Ctrl+Alt+PrintScreen", true, true)]
+    [InlineData("Ctrl+Alt+0x40", true, true)]
+    [InlineData("Ctrl+Alt+PrintScreen", false, false)]
+    [InlineData("Ctrl+PrintScreen", true, false)]
+    [InlineData("Alt+PrintScreen", true, false)]
+    [InlineData("Ctrl+Alt+Shift+PrintScreen", true, false)]
+    [InlineData("Ctrl+Alt+Win+PrintScreen", true, false)]
+    [InlineData("Ctrl+Alt+Shift+Win+0x40", true, false)]
+    [InlineData("Ctrl+Alt+F9", true, false)]
+    [InlineData("", true, false)]
+    public void OnlyExactRemoteDesktopFullScreenChordIsReserved(string text, bool isRemoteDesktop, bool reserved)
+    {
+        Assert.Equal(reserved, Hotkey.Parse(text).IsRemoteDesktopReserved(isRemoteDesktop));
+    }
+
     [Fact]
     public void PrintScreenCanArriveOnlyOnKeyUpAndDoesNotRepeatAfterKeyDown()
     {

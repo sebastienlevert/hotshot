@@ -80,7 +80,7 @@ If Print Screen opens Snipping Tool instead, see [Troubleshooting](#troubleshoot
 | **Escape**, in the capture overlay | Cancel without taking a screenshot. |
 
 Change shortcuts under **Settings > Keyboard shortcuts**. Select a shortcut, press the new combination, then choose **Apply** or **Clear**. Hotshot reports invalid, duplicate, or unavailable shortcuts.
-The screenshot/Print Screen key is supported through Remote Desktop and RDCMan.
+The screenshot/Print Screen key is supported through Remote Desktop and RDCMan. **Ctrl+Alt+PrtScn is reserved by Remote Desktop for full screen**; the client can consume it before Hotshot receives it. Use **Ctrl+PrtScn** or **Ctrl+Shift+PrtScn** instead when running Hotshot on the remote PC.
 
 **Click the tray icon** to open or focus Editor and history. **Right-click it** for capture commands, recording controls, Settings, the captures folder, and Exit. Closing Settings or the editor does not quit the tray app.
 
@@ -301,7 +301,7 @@ Updates keep your profile outside the installer directory. Use the workspace's b
 | What you see | What to try |
 |---|---|
 | Print Screen opens Snipping Tool | Disable Windows' Print Screen shortcut for screen snipping, or assign a different shortcut in Hotshot. |
-| The screenshot shortcut does not fire in Remote Desktop | Hotshot supports the `0x40` screenshot-key alias. Make sure Hotshot runs on the remote PC and the RDP/RDCMan client forwards the key. |
+| The screenshot shortcut does not fire in Remote Desktop | Hotshot supports the `0x40` screenshot-key alias. Make sure Hotshot runs on the remote PC and the RDP/RDCMan client forwards the key. Ctrl+Alt+PrtScn is reserved for full screen; use Ctrl+PrtScn or Ctrl+Shift+PrtScn instead. |
 | Nothing opens after a screenshot | This is expected. Paste with **Ctrl+V**, open the captures folder, or click the tray icon and select a filename. |
 | You cannot find the tray icon | Check Windows' hidden tray icons and confirm Hotshot is running. |
 | A capture is not copied or saved | Check the clipboard/file switches under General and your capture-folder permissions. An MP4/GIF clipboard item is a file. |
